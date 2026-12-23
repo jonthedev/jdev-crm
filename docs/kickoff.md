@@ -5,8 +5,8 @@
 
 ## Day 0 — prep (today)
 
-- [ ] `git init` in repo root · remote: `github.com/jonthedev/jdev-crm`
-- [ ] Commit `AGENTS.md` + `docs/` (strategy + this checklist) as the first commit
+- [x] `git init` in repo root · remote: `github.com/jonthedev/jdev-crm`
+- [x] Commit `AGENTS.md` + `docs/` (strategy + this checklist) as the first commit
 - [ ] Assemble agent profile/permissions config (Stage 3 items from the AI track) so agents can run in this repo under the rules
 - [ ] Skills installed (see shortlist below) — only the ones needed for the build
 - [ ] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
