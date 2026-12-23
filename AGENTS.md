@@ -21,6 +21,7 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 ## Architecture
 
 - TanStack Start: `app/routes` (UI), server functions own data access. Drizzle schema and queries in `src/db`. Business logic — rate tiers, day caps, BTW, set-aside — lives in `src/domain` and stays out of route handlers and UI components.
+- Architecture decisions are recorded in `docs/architecture-decisions.md`: each one names the alternative it beat, so the reasoning stays auditable.
 - Money rules are enforced server-side, table-driven tested. The UI renders totals; it never computes them.
 - Reuse existing helpers, patterns, and primitives before writing new ones.
 - Never touch without approval: `docs/strategy-v1.md` (scope lives there — scope changes go through it first).
