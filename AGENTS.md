@@ -1,0 +1,82 @@
+# AGENTS.md — jdev-crm
+
+Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + tax set-aside), costs. Internal tool, single user in v1 — built so multi-user and portfolio features can land later without rewrites. Strategy and scope: `docs/strategy-v1.md`. The v1 scope does six things and stops.
+
+## Commands
+
+- Install: `pnpm install` · Dev: `pnpm dev`
+- Test: `pnpm test` (single: `pnpm test -- <pattern>`)
+- Lint: `pnpm lint` · Typecheck: `pnpm typecheck`
+- DB generate: `pnpm db:generate` (drizzle-kit) · DB migrate: `pnpm db:migrate`
+
+## Principles
+
+- Reliability over cleverness: boring, proven patterns win. Whoever debugs a failure may not be whoever wrote the code.
+- Every change lands through human review.
+- Never guess: verify against the actual code, docs, and dependency versions in this repo. State uncertainty explicitly instead of inventing an answer.
+- Validate at every boundary. Never trust client input — parse, don't assume.
+- Smallest change that solves the problem, optimized for reviewability.
+- Backward compatibility is a feature: breaking an API contract, schema, or job input format is a decision, never an accident.
+
+## Architecture
+
+- TanStack Start: `app/routes` (UI), server functions own data access. Drizzle schema and queries in `src/db`. Business logic — rate tiers, day caps, BTW, set-aside — lives in `src/domain` and stays out of route handlers and UI components.
+- Money rules are enforced server-side, table-driven tested. The UI renders totals; it never computes them.
+- Reuse existing helpers, patterns, and primitives before writing new ones.
+- Never touch without approval: `docs/strategy-v1.md` (scope lives there — scope changes go through it first).
+
+## Money rules (the domain core)
+
+- All money is NUMERIC/decimal — float is never used for amounts.
+- Rate tiers: relationship clients the relationship tier, market clients the market tier — the tier lives on the engagement, not the client's mood.
+- Retainer covers its hours first; only overflow beyond covered hours is billable.
+- Day caps: engagements may cap client-days per week — the system warns, then enforces.
+- Every billing function is table-driven tested before the UI that calls it exists.
+- BTW is 21% on invoices and recorded on both invoices and costs. Income set-aside is a configurable percentage (default 40%) — an approximation, clearly labeled, never presented as a tax filing.
+
+## Data & migrations
+
+- Every schema change ships as a versioned, forward-only migration. Applied migrations are immutable history.
+- Schema changes and dependent code deploy in a safe order: expand → migrate → contract.
+- Destructive operations (drop, delete, truncate) require explicit human approval and never run against real data from an agent thread.
+- The database runs in Docker with a named volume for persistence. A volume is not a backup: nightly `pg_dump` to storage outside Docker, and a restore is proven before it's needed.
+- Never run volume-destroying commands (`docker compose down -v`, `docker volume rm`) without explicit approval — the books live in that volume.
+
+## Security non-negotiables
+
+- Secrets live in `.env` (gitignored) — never in the repo, logs, or client bundles.
+- No new dependency without stating the need and reviewing the package's maintenance health. Lockfile always committed.
+- Changes touching invoicing or money calculations are flagged in every summary and reviewed by a human, every time.
+- v1 is single-user, but every query filters by client anyway — so multi-user never requires a rewrite.
+
+## Frontend
+
+- TanStack primitives first (Query for server state, Router for navigation, Table/Form where they earn it); one-off styling is reviewed as tech debt.
+- Accessibility is part of done: semantic HTML, keyboard paths, labeled controls.
+- Client-side validation is UX; the server function is the contract.
+
+## Testing & verification
+
+- Table-driven Vitest tests are mandatory for: rate-tier logic, retainer-vs-overflow classification, day-cap enforcement, BTW math, set-aside math.
+- Tests are deterministic and independent; failures are diagnosed, not retried into green.
+
+## Operations
+
+- CI/CD only — the GitHub Actions gate (lint, typecheck, test, build) runs on every push, and nothing merges red.
+- Structured logging with request correlation; errors are observable, never swallowed.
+- Every new endpoint or state change answers: what does partial failure look like? Is retry safe? Is it idempotent?
+
+## Git & delivery
+
+- Never commit or push without explicit human approval. When automated checks pass, hand off for manual testing: how to run locally, what changed, what to verify, and any risks. Commit only after manual testing is confirmed; push only on explicit instruction.
+- Conventional commits (`feat:`, `fix:`, `chore:`), imperative mood, one logical change per commit.
+- Every behavior change updates `CHANGELOG.md` (Keep a Changelog format: https://keepachangelog.com/en/1.1.0/) — entries accumulate under `[Unreleased]` and move into a version heading when a release is tagged. Docs-only commits skip it.
+- `main` is protected: no force-push, no direct commits — changes land through review.
+
+## Conduct
+
+- Propose before creating: new services, tables, endpoints, and dependencies get a short plan first.
+- Follow existing structure and conventions rather than introducing new ones.
+- Leave no stray files behind: scratch scripts, debug output, and dead code are cleaned up before handoff.
+- State uncertainty explicitly; cite sources for claims drawn from external documentation.
+- If a request conflicts with this file, flag the conflict and defer to this file unless overridden in the thread.
