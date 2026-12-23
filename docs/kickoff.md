@@ -3,6 +3,13 @@
 **Date:** 2026-12-22 · **Build starts:** when this list is green
 **Source of truth:** `docs/strategy-v1.md` (scope, stack, decisions, 14-day plan with cutlines)
 
+## Hosting & showcase
+
+- **v1 is local-only, on purpose.** The CRM runs on localhost (Docker + pnpm dev); the Postgres volume never leaves the machine. Invoices, client names, and rates are private books — there is no reason to host them publicly, and hosting would add an auth surface for zero benefit. Remote access, if ever needed from another machine: Tailscale to the local instance (already in use for client work), no public exposure.
+- **The showcase is the repository, not a running app.** Strategy doc, ADR, AGENTS.md, CI gate, schema, and a table-tested billing engine are public in the repo — that is verifiable evidence without hosting anything. A hiring manager or client can read the decisions and the tests.
+- **Case study, not live demo:** when v1 ships, the write-up gets screenshots (hours view, generated invoice, CI gate green) plus links to the repo. Same pattern as the Toekomst and Netlify studies, which worked without linkable products.
+- **Sanitized public demo: v2 candidate, pulled by pain.** If a client or interviewer ever needs to click something, seed it with fake clients (Acme BV, Demo Ltd), no real records, separate deploy. Deliberately not built until someone asks.
+
 ## Day 0 — prep (today)
 
 - [x] `git init` in repo root · remote: `github.com/jonthedev/jdev-crm`
@@ -35,8 +42,6 @@
 **Essential cutline:** compose up, schema, tested billing engine, CRUD, minimal UI, BTW + set-aside, nightly backup.
 **Slippable:** polished tables/forms, gift-labeling UI extras, anything cosmetic.
 **Named risk:** Morgan Black or Owen Thomas landing full-time mid-sprint — essential list ships first, in order; slippable items slide.
-
-**Named risk:** if Morgan Black lands with an ASAP 32 hrs/wk start, daytime goes to it and this plan stretches — the essential list ships first, in order; slippable items slide.
 
 ## Docker strategy (three phases)
 
