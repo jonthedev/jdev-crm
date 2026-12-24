@@ -1,6 +1,6 @@
 # Architecture decisions — jdev-crm
 
-**Updated:** 2026-12-22 · **Status:** all accepted
+**Updated:** 2026-12-24 · **Status:** all accepted
 **How to read:** each decision records the context, the alternative it beat, and the consequence. New stack decisions get a new numbered entry; a decision can only be changed by writing a new entry that supersedes it. The README Stack section is the summary view of this document.
 
 ## How the pieces work together
@@ -132,6 +132,30 @@ The CI gate and the database never change shape as the app grows. The Go service
 **Consequence:** unauthorized publication becomes impossible — a push to protected `main` is rejected by GitHub regardless of what the agent attempts. Cost: every delivery is a branch + PR + merge (~30 seconds), and renders, docker builds, and git operations are all run by the human. Accepted deliberately.
 
 **Enforcement (GitHub settings):** branch protection on `main`: require pull request before merging, no force-push. Applied when the repo settings are configured.
+
+## ADR-012 — Hours classification is computed, never stored
+
+**Context (2026-12-24):** the strategy sketch stored `kind ∈ ('retainer','overflow','gift')` on hours entries — conflating intent (a gift is chosen at entry) with derived state (retainer vs overflow depends on cumulative hours vs covered hours). Stored classification goes stale on every edit, and "retainer covers its hours first" would be enforced by memory — the exact failure this app exists to remove.
+
+**Decision:** hours entries store intent only (`kind ∈ ('billable','gift')`; the `billable` boolean is dropped as derivable). Retainer-vs-overflow classification is computed by pure functions in `src/domain` at read/invoice time. Invoice lines snapshot the computed kind — a sent invoice is an immutable record, so snapshotting there is correct.
+
+**Consequence:** entries stay truthfully classified no matter how they're edited; fits ADR-010's serializable boundary (functions map 1:1 to the future Go service). Cost: classification is recomputed rather than read from a column.
+
+## ADR-013 — Invoice lifecycle: billing period, issue date, credits, one active invoice
+
+**Context (2026-12-24):** the sketch had no dates (Dutch factuureisen require a factuurdatum on every invoice), an ambiguous `month` (December's work is invoiced in January — which month?), no credit-invoice support despite ADR-009 promising corrections as credits, and no guard against billing the same month twice.
+
+**Decision:** `billing_period DATE` (the month being billed) + `issued_at DATE` (factuurdatum, set in the same transaction as `invoice_number` at draft → sent) + `paid_at DATE NULL`; `kind ∈ ('invoice','credit')` with `corrects_invoice_id` FK to the original; a partial unique index on `(client_id, billing_period)` for sent/paid invoices — drafts stay regenerable (NULL-numbered, deletable), credits are excluded.
+
+**Consequence:** completes ADR-009's promise at the schema level; kills the worked-month/issue-month ambiguity; a period can never be billed twice. Cost: draft regeneration is delete-and-recreate, and the unique index must exclude credits (they reference the same period as the original).
+
+## ADR-014 — Day cap lives on the client; rate tier is a label
+
+**Context (2026-12-24):** doc conflict — the strategy sketch put `max_days_per_week` on clients, AGENTS.md says "engagements may cap client-days per week." A client-day is inherently a client-level count: a day worked for that client, across whatever engagements.
+
+**Decision:** the cap lives on `clients.max_days_per_week`, enforced against the client's total weekly hours across all their engagements. `clients.rate_tier` (`relationship` | `market`) is display/filter only — all math reads engagement figures, per the AGENTS.md rule that rates live on the engagement, not the client's mood.
+
+**Consequence:** resolves the conflict in favor of the strategy sketch; v1's one-engagement-per-client reality satisfies AGENTS.md's wording either way. If per-engagement caps ever become real, they are an expand-safe addition. The AGENTS.md day-cap line was reconciled to this wording on 2026-12-24 with explicit owner approval — policy files are never silently rewritten.
 
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
