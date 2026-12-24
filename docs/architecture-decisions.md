@@ -97,6 +97,35 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** zero PDF dependencies in v1. Cost: manual print step per invoice until v1.5.
 
+## ADR-009 — BTW is per-invoice configurable; invoice numbers are sequential and gap-free
+
+**Context (2026-12-22):** the pipeline targets UK, US, and EU clients. Dutch factuureisen require a sequential, gap-free, unique invoice number on every sent invoice, and BTW treatment differs by client: 21% for NL, 0% under EU reverse-charge (BTW verlegd, client VAT number on the invoice), 0% for non-EU clients.
+
+**Alternatives rejected:** hardcoding 21% for every invoice (breaks reverse-charge and export billing). Deleting or renumbering sent invoices (violates factuureisen and audit history).
+
+**Decision:** `vat_rate` stored per invoice (default 21, 0 where reverse-charge or export applies), client `vat_id` stored on the client record, invoice numbers assigned inside a transaction at the draft → sent transition, and corrections issued as credit invoices referencing the original.
+
+**Consequence:** one billing engine handles NL, EU, and non-EU clients from day 1; the print view states BTW verlegd where applicable; the books survive an audit. Cost: the invoice number assignment must be transactional, not a counter read.
+
+## ADR-010 — `src/domain` is pure and serializable (the v1.5 boundary)
+
+**Context (2026-12-22):** the plan extracts the billing and PDF domain into a Go service at v1.5. A clean boundary makes that extraction mechanical instead of a rewrite.
+
+**Alternative rejected:** letting domain functions accept Drizzle row objects and HTTP request context (faster to write, but every function signature would be rewritten at extraction time).
+
+**Decision:** functions in `src/domain` are pure and stateless: plain JSON-serializable inputs and outputs, no Drizzle objects, no HTTP context. Drizzle rows convert to plain objects at the call boundary.
+
+**Consequence:** every domain function maps 1:1 to a Go handler signature and struct set; unit tests run without a database or HTTP layer. Cost: thin conversion functions at the edges.
+
+## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
+
+- Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
+- PDF generation: `maroto` or `gofpdf`, or Typst CLI wrapped in Go — compared when pulled
+- Structured logging: `log/slog`, matching the AGENTS.md logging rule
+- Observability: Prometheus `/metrics` endpoint + `/healthz` readiness probe
+- Image: multi-stage Dockerfile, `CGO_ENABLED=0` static binary on distroless nonroot
+- Supply chain: trivy container scan as a required step in the CI gate
+
 ---
 
 *Each decision supersedes only what it explicitly names. New decisions append with date and context; superseded entries stay for the record.*

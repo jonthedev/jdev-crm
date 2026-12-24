@@ -21,6 +21,7 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 ## Architecture
 
 - TanStack Start: `app/routes` (UI), server functions own data access. Drizzle schema and queries in `src/db`. Business logic — rate tiers, day caps, BTW, set-aside — lives in `src/domain` and stays out of route handlers and UI components.
+- Functions in `src/domain` are pure and stateless: plain JSON-serializable inputs and outputs. No Drizzle row objects, HTTP requests, or environment references cross the domain boundary — the v1.5 Go extraction maps them 1:1 to a service API.
 - Architecture decisions are recorded in `docs/architecture-decisions.md`: each one names the alternative it beat, so the reasoning stays auditable.
 - Money rules are enforced server-side, table-driven tested. The UI renders totals; it never computes them.
 - Reuse existing helpers, patterns, and primitives before writing new ones.
@@ -33,7 +34,9 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 - Retainer covers its hours first; only overflow beyond covered hours is billable.
 - Day caps: engagements may cap client-days per week — the system warns, then enforces.
 - Every billing function is table-driven tested before the UI that calls it exists.
-- BTW is 21% on invoices and recorded on both invoices and costs. Income set-aside is a configurable percentage (default 40%) — an approximation, clearly labeled, never presented as a tax filing.
+- BTW: 21% for NL clients, 0% for EU B2B clients under reverse-charge (BTW verlegd — the client's VAT ID is stored and printed on the invoice) and for non-EU clients. The rate is stored per invoice; cost BTW is recorded as incurred.
+- Income set-aside is a configurable percentage (default 40%) — an approximation, clearly labeled, never presented as a tax filing.
+- Invoice numbers are sequential and gap-free (Dutch factuureisen): NULL while draft, assigned inside a transaction at draft → sent. Sent invoices are never deleted or renumbered — corrections are credit invoices referencing the original.
 
 ## Data & migrations
 
