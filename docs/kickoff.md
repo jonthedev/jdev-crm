@@ -16,8 +16,8 @@
 
 - [x] `git init` in repo root · remote: `github.com/jonthedev/jdev-crm`
 - [x] Commit `AGENTS.md` + `docs/` (strategy + this checklist) as the first commit
-- [ ] GitHub: protect `main` (require pull request before merging, no force-push) — Settings → Branches
-- [ ] Create `dev` branch from `main`; feature work happens on `feat/*` branches merged into `dev` by PR
+- [x] GitHub: protect `main` (require pull request before merging, no force-push) — done 23 Dec via ruleset `main-production` (empty bypass list: the rules apply to the owner too, as the rejected direct push proved)
+- [x] Create `dev` branch from `main`; feature work happens on `feat/*` branches merged into `dev` by PR — first real cycle already run: delivery-loop docs landed on `main` by PR
 - [x] Assemble agent profile/permissions config — done in Zed settings (22 Dec): **Builder** (GLM-5.3 Flash, write + terminal with per-command prompts) and **Architect** (GLM-5.3, read-only) profiles; delivery loop documented in ai-assisted-delivery docs/editors-and-agents.md
 - [ ] Skills installed (see shortlist below) — only the ones needed for the build
 - [ ] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
