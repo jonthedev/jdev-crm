@@ -37,7 +37,7 @@ graph LR
 5. **Costs** — business expense ledger: date, description, category (tooling, hosting, hardware/homelab, education, other), amount ex BTW + BTW, optional client link with reimbursable flag. Feeds the quarterly BTW filing, per-client reimbursement math, and the AI-homelab hardware record from the first purchase
 6. **Printable invoices** — server-rendered invoice view, browser print-to-PDF (zero dependencies)
 
-**Tax rules — what v1 does and doesn't:** v1 computes BTW exactly (21%, on invoices and costs) and applies a **configurable income set-aside** (default 40%, per the income-model rule) as table-tested functions. It does NOT compute Dutch income tax — the full engine (IB brackets, zelfstandigenaftrek, MKB-winstvrijstelling, arbeidskorting, heffingskorting, Zvw) is backlog, built as rules-as-data with yearly parameters, validated against the accountant's aangifte. Parameters change every year; hardcoding 2026 rules into software is how CRMs become liars.
+**Tax rules — what v1 does and doesn't:** v1 computes BTW exactly and stores the rate on every invoice: 21% for NL clients, 0% for EU B2B clients under reverse-charge (BTW verlegd — the client's VAT number is stored and printed on the invoice) and for non-EU clients. Cost BTW is recorded at 21% for NL purchases. Income set-aside is a **configurable percentage** (default 40%, per the income-model rule) applied as table-tested functions. v1 does NOT compute Dutch income tax — the full engine (IB brackets, zelfstandigenaftrek, MKB-winstvrijstelling, arbeidskorting, heffingskorting, Zvw) is backlog, built as rules-as-data with yearly parameters, validated against the accountant's aangifte. Parameters change every year; hardcoding 2026 rules into software is how CRMs become liars.
 
 Explicit non-goals for v1: everything in the backlog below, plus automation and anything public-facing. v1 does six things and stops.
 
@@ -67,21 +67,25 @@ Pull rule unchanged: backlog items get built when pulled by pain, in priority or
 ## Data model sketch (Postgres)
 
 ```sql
-clients       (id, name, status, rate_tier, max_days_per_week, currency, notes)
+clients       (id, name, status, rate_tier, max_days_per_week, vat_id, currency, notes)
 engagements   (id, client_id FK, retainer_amount NUMERIC, covered_hours_mo INT,
                overflow_rate_low NUMERIC, overflow_rate_high NUMERIC, currency,
                active BOOL, started_at DATE)
 hours_entries (id, engagement_id FK, date, hours NUMERIC,
                kind TEXT CHECK (kind IN ('retainer','overflow','gift')),
                billable BOOL, note)
-invoices      (id, client_id FK, month, status TEXT CHECK (status IN ('draft','sent','paid')),
-               currency TEXT, total_ex_vat NUMERIC, vat NUMERIC, total NUMERIC)
+invoices      (id, client_id FK, month, invoice_number TEXT NULL,
+               status TEXT CHECK (status IN ('draft','sent','paid')), currency TEXT,
+               vat_rate NUMERIC NOT NULL DEFAULT 21.00,
+               total_ex_vat NUMERIC, vat NUMERIC, total NUMERIC)
 invoice_lines (id, invoice_id FK, kind TEXT, hours NUMERIC, rate NUMERIC, amount NUMERIC)
 costs         (id, date, description, category TEXT, amount_ex_vat NUMERIC, vat NUMERIC,
                client_id FK NULL, reimbursable BOOL, receipt_ref)
 ```
 
 Money is NUMERIC — never float. The `kind` fields matter: retainer-covered, billed overflow, and labeled gifts are different things and the books say so. `costs.client_id` + `reimbursable` is the reimbursement math: client-tied costs surface as invoice lines; unlinked costs are business expenses feeding the tax picture — and, from phase 2, the AI-homelab hardware record.
+
+Invoice numbers follow the Dutch factuureisen: sequential, gap-free, unique. `invoice_number` stays NULL while an invoice is a draft; the next number (2027-001, 2027-002, ...) is assigned inside a transaction at the draft → sent transition. Sent invoices are never deleted or renumbered — corrections are credit invoices referencing the original.
 
 ## The 14-day plan — with cutlines
 

@@ -57,18 +57,19 @@ Install per need, not all at once — every skill loads into agent context:
 
 | Phase | Skill | Install | Why |
 |---|---|---|---|
-| Plan | `domain-modeling` | `npx skills add mattpocock/skills` | Modeling the engagement/hours/invoice domain before coding |
-| Plan | `to-spec` / `grill-me` | same repo | Turns the strategy doc into an implementable spec |
+| Plan | `domain-modeling` | `npx skills add mattpocock/skills` | Modeling the engagement/hours/invoice domain before coding — **days 1–3, then off** |
+| Plan | `to-spec` / `grill-me` | `npx skills add mattpocock/skills` | Turns the strategy doc into an implementable spec |
 | Build (API) | `vercel-react-best-practices` | `npx skills add vercel-labs/agent-skills` | React/TS patterns the agents should follow |
-| Build (UI) | `frontend-design` | `npx skills add anthropics/skills` | Design quality on the minimal UI |
+| Build (UI) | `frontend-design` | `npx skills add anthropics/skills` | Design quality on the minimal UI — **from day 7, when the UI week starts** |
 | Data | `supabase-postgres-best-practices` | `npx skills add supabase/agent-skills` | Postgres patterns (applies self-hosted, not just Supabase) |
-| Verify | `verification-before-completion` | `npx skills add obra/superpowers` | Matches the house doctrine |
+| Verify | `verification-before-completion` | `npx skills add obra/superpowers` | Matches the house doctrine — **active from day 1, every PR** |
 | v2 | `pdf`, `playwright-cli` | `npx skills add anthropics/skills` / `microsoft/playwright-cli` | PDFs and e2e when pulled |
 
 Skip for this build: Prisma skills (Drizzle is chosen), deploy-to-vercel (compose target), Azure skills (no AWS/Azure in v1).
 
 ## Open questions (answer as they block, not before)
 
-- Which Postgres driver: `postgres` (postgres.js) vs `pg`? Lean `postgres` — Drizzle docs default.
+- Postgres driver: **ANSWERED — `postgres` (postgres.js)**: Drizzle docs default, pure JS with no native bindings, which keeps the multi-stage Docker build simple. Lean confirmed.
 - Deploy target for v1: same VPS pattern as j-dev.online (Cloudflare Tunnel / compose on host)? Decide when the app runs.
-- Does the invoice need a sequence number format (2027-001 style) for KVK/tax records? Ask the accountant with the first real invoice.
+- Invoice sequence number format: **ANSWERED — legally mandatory** (Dutch factuureisen: sequential, gap-free, unique). Format `2027-001`, assigned inside a transaction at draft → sent; corrections are credit invoices, never deletions. Verify the exact sequence rules with the accountant at the first real invoice.
+- DBA note for foreign clients: work performed for a client **abroad** may sit outside the Dutch employment-assessment framework entirely — verify the exact rules with the accountant before the first non-Dutch contract signs.
