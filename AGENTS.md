@@ -30,7 +30,7 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 ## Money rules (the domain core)
 
 - All money is NUMERIC/decimal — float is never used for amounts.
-- Rate tiers: relationship clients the relationship tier, market clients the market tier — the tier lives on the engagement, not the client's mood.
+- Rate tiers: relationship vs market tiers live on the engagement, not the client's mood. Figures are set per engagement in the private books and kept out of this repo.
 - Retainer covers its hours first; only overflow beyond covered hours is billable.
 - Day caps: engagements may cap client-days per week — the system warns, then enforces.
 - Every billing function is table-driven tested before the UI that calls it exists.
