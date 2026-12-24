@@ -18,7 +18,7 @@
 - [x] Commit `AGENTS.md` + `docs/` (strategy + this checklist) as the first commit
 - [ ] GitHub: protect `main` (require pull request before merging, no force-push) — Settings → Branches
 - [ ] Create `dev` branch from `main`; feature work happens on `feat/*` branches merged into `dev` by PR
-- [ ] Assemble agent profile/permissions config (Stage 3 items from the AI track) so agents can run in this repo under the rules
+- [x] Assemble agent profile/permissions config — done in Zed settings (22 Dec): **Builder** (GLM-5.3 Flash, write + terminal with per-command prompts) and **Architect** (GLM-5.3, read-only) profiles; delivery loop documented in ai-assisted-delivery docs/editors-and-agents.md
 - [ ] Skills installed (see shortlist below) — only the ones needed for the build
 - [ ] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
 
