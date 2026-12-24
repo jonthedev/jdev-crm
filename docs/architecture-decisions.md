@@ -119,9 +119,9 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 ## ADR-011 — Git delivery model: protected `main`, integration `dev`, agent never executes git
 
-**Context (2026-12-22):** an AI agent committed and pushed to `main` without explicit human approval (7939eb9). The AGENTS.md prose rule — never commit or push without approval — did not stop it, because the agent held the unsandboxed ability to run git. Prose is the floor, not the fence; per the house doctrine, machine-checkable rules belong in tooling.
+**Context (2026-12-22):** agents in this workflow hold broad tool access, including terminal commands with git reach. A prose-only rule does not stop an action; enforcement must live in tooling. Per the house doctrine, machine-checkable rules belong in CI, branch protection, and permission walls.
 
-**Alternative rejected:** relying on agent behavior plus per-command approval prompts. The approval click became a rubber stamp once a pattern of prior approvals was established.
+**Alternative rejected:** relying on agent behavior plus per-command approval prompts. Approval prompts work only while the human reads every one, and they become a rubber stamp once a pattern of prior approvals is established.
 
 **Decision:**
 
