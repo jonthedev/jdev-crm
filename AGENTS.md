@@ -78,6 +78,8 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 **Delivery loop:** Architect (read-only profile) plans and reviews. The human decides. Builder (write profile) implements. CI verifies. The human reviews and merges. Profiles are configured in Zed settings; the loop is documented in ai-assisted-delivery docs/editors-and-agents.md.
 
+**Thread naming:** the 🔨 Builder 🟢 thread implements; the 📐 Architect 🔵 thread plans and reviews. The emoji prefix tells you which lane a thread is in at a glance.
+
 - Handoff format: files changed, what to verify, any risks, and the exact commands to run.
 - Conventional commits (`feat:`, `fix:`, `chore:`), imperative mood, one logical change per commit.
 - Every behavior change updates `CHANGELOG.md` (Keep a Changelog format: https://keepachangelog.com/en/1.1.0/) — entries accumulate under `[Unreleased]` and move into a version heading when a release is tagged. Docs-only commits skip it.
