@@ -12,8 +12,12 @@
 
 ## Day 0 — prep (today)
 
+**Git execution:** every git operation is run by the human. The agent prepares files and hands over commands (AGENTS.md, Git & delivery).
+
 - [x] `git init` in repo root · remote: `github.com/jonthedev/jdev-crm`
 - [x] Commit `AGENTS.md` + `docs/` (strategy + this checklist) as the first commit
+- [ ] GitHub: protect `main` (require pull request before merging, no force-push) — Settings → Branches
+- [ ] Create `dev` branch from `main`; feature work happens on `feat/*` branches merged into `dev` by PR
 - [ ] Assemble agent profile/permissions config (Stage 3 items from the AI track) so agents can run in this repo under the rules
 - [ ] Skills installed (see shortlist below) — only the ones needed for the build
 - [ ] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
