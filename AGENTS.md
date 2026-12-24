@@ -32,7 +32,7 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 - All money is NUMERIC/decimal — float is never used for amounts.
 - Rate tiers: relationship vs market tiers live on the engagement, not the client's mood. Figures are set per engagement in the private books and kept out of this repo.
 - Retainer covers its hours first; only overflow beyond covered hours is billable.
-- Day caps: engagements may cap client-days per week — the system warns, then enforces.
+- Day caps: clients cap client-days per week across their engagements — the system warns, then enforces.
 - Every billing function is table-driven tested before the UI that calls it exists.
 - BTW: 21% for NL clients, 0% for EU B2B clients under reverse-charge (BTW verlegd — the client's VAT ID is stored and printed on the invoice) and for non-EU clients. The rate is stored per invoice; cost BTW is recorded as incurred.
 - Income set-aside is a configurable percentage (default 40%) — an approximation, clearly labeled, never presented as a tax filing.
