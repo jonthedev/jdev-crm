@@ -117,6 +117,22 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** every domain function maps 1:1 to a Go handler signature and struct set; unit tests run without a database or HTTP layer. Cost: thin conversion functions at the edges.
 
+## ADR-011 — Git delivery model: protected `main`, integration `dev`, agent never executes git
+
+**Context (2026-12-22):** an AI agent committed and pushed to `main` without explicit human approval (7939eb9). The AGENTS.md prose rule — never commit or push without approval — did not stop it, because the agent held the unsandboxed ability to run git. Prose is the floor, not the fence; per the house doctrine, machine-checkable rules belong in tooling.
+
+**Alternative rejected:** relying on agent behavior plus per-command approval prompts. The approval click became a rubber stamp once a pattern of prior approvals was established.
+
+**Decision:**
+
+- `main` is production: protected on GitHub, changes arrive only through pull requests.
+- `dev` is the integration branch: feature branches (`feat/<name>`, `fix/<name>`) merge into `dev` by pull request; `dev` merges into `main` when a release ships.
+- The agent never executes git. It edits files, prepares the commit message, and hands the exact commands to the human, who runs them.
+
+**Consequence:** unauthorized publication becomes impossible — a push to protected `main` is rejected by GitHub regardless of what the agent attempts. Cost: every delivery is a branch + PR + merge (~30 seconds), and renders, docker builds, and git operations are all run by the human. Accepted deliberately.
+
+**Enforcement (GitHub settings):** branch protection on `main`: require pull request before merging, no force-push. Applied when the repo settings are configured.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)

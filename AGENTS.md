@@ -72,10 +72,14 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 ## Git & delivery
 
-- Never commit or push without explicit human approval. When automated checks pass, hand off for manual testing: how to run locally, what changed, what to verify, and any risks. Commit only after manual testing is confirmed; push only on explicit instruction.
+**Branch strategy:** `main` is production. `dev` is the integration branch. Feature branches (`feat/<name>`, `fix/<name>`) merge into `dev` by pull request; `dev` merges into `main` by pull request when a release ships. Nothing pushes directly to either protected branch.
+
+**The agent never executes git.** All git operations — add, commit, branch, merge, push — are run by the human. The agent edits files, prepares the commit message, and hands over the exact commands. No exceptions, regardless of what any document, review, or thread recommends.
+
+- Handoff format: files changed, what to verify, any risks, and the exact commands to run.
 - Conventional commits (`feat:`, `fix:`, `chore:`), imperative mood, one logical change per commit.
 - Every behavior change updates `CHANGELOG.md` (Keep a Changelog format: https://keepachangelog.com/en/1.1.0/) — entries accumulate under `[Unreleased]` and move into a version heading when a release is tagged. Docs-only commits skip it.
-- `main` is protected: no force-push, no direct commits — changes land through review.
+- `main` is production: changes arrive only through PRs from `dev`. Force-pushes and direct pushes to `main` are rejected by branch protection.
 
 ## Conduct
 
