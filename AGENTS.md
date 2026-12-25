@@ -85,6 +85,17 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 - Every behavior change updates `CHANGELOG.md` (Keep a Changelog format: https://keepachangelog.com/en/1.1.0/) — entries accumulate under `[Unreleased]` and move into a version heading when a release is tagged. Docs-only commits skip it.
 - `main` is production: changes arrive only through PRs from `dev`. Force-pushes and direct pushes to `main` are rejected by branch protection.
 
+## Working protocol — staged delivery
+
+Agent sessions execute work in stages, never one pass. The brief sets the stage plan; after each stage the agent stops and delivers:
+
+- what changed and why, in plain language
+- every file touched
+- how the human verifies and tests it
+- the exact git commands to run (the human executes all git)
+
+No stage starts without the human's go-ahead. Commit only what the current stage produced — one logical change per commit, small complete reviewable units. If a stage reveals a problem in earlier work, stop and report it; never silently fix and continue. Money-adjacent stages carry a mandatory human review before the next stage starts.
+
 ## Conduct
 
 - Propose before creating: new services, tables, endpoints, and dependencies get a short plan first.
