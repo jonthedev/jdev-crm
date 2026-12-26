@@ -94,3 +94,21 @@ export function applyRateBp(cents: number, rateBp: number): number {
   }
   return result
 }
+
+/**
+ * Multiply two 2-decimal quantities (e.g. hours × rate) into an amount in cents.
+ * `(a/100) × (b/100)` euros equals `a×b/100` cents; the product can carry a
+ * half-cent remainder (1.25 × 38.50 = 48.125), resolved HALF_AWAY_FROM_ZERO.
+ */
+export function multiplyMoney(centsA: number, centsB: number): number {
+  if (!Number.isSafeInteger(centsA) || !Number.isSafeInteger(centsB)) {
+    throw new Error('multiplication requires safe integer inputs')
+  }
+  const result = Number(
+    roundDivHalfAwayFromZero(BigInt(centsA) * BigInt(centsB), 100n),
+  )
+  if (!Number.isSafeInteger(result)) {
+    throw new Error('multiplication result exceeds the safe integer range')
+  }
+  return result
+}

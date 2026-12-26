@@ -81,6 +81,11 @@ function periodBounds(period: BillingPeriod): { start: string; end: string } {
   }
 }
 
+/** The normalized billing period start — `YYYY-MM-01` (invoices.billing_period, ADR-013). */
+export function billingPeriodStart(period: BillingPeriod): string {
+  return periodBounds(period).start
+}
+
 export function classifyHours(
   entries: HoursEntry[],
   engagement: EngagementHoursTerms,
