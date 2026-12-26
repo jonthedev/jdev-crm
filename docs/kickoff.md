@@ -51,6 +51,7 @@
 
 1. **Now (build weeks):** only `db` runs in Docker — postgres:17-alpine, named volume, port on 127.0.0.1, healthcheck. The app runs on the host via `pnpm dev` for hot-reload speed. The compose file in the Day 1 section is the whole day-1 setup.
 2. **At ship (v1 works):** add the `web` container — multi-stage Dockerfile (build stage: pnpm install + build; runtime stage: output only, no devDependencies), `depends_on: db: service_healthy`, `DATABASE_URL` pointing at the compose hostname, secrets from gitignored `.env`.
+   - Ship-phase checklist (architect ruling, 2026-12-26 — record now, build later): the web container's `DATABASE_URL` is derived inside compose from the parts (`postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}`); the app connects as a **non-superuser** role — `POSTGRES_USER` is the cluster superuser, fine locally, wrong for a deployed container.
 3. **v1.5:** `api-go` joins as the third container (billing/PDF domain boundary — not a layer split).
 
 Never: `docker compose down -v` without approval (the books live in the volume), DB port exposed beyond 127.0.0.1, or backups stored inside Docker.
