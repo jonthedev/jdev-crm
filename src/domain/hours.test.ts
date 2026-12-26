@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest'
+
+import { classifyHours } from './hours'
+import type { HoursEntry } from './hours'
+
+const JANUARY = { year: 2027, month: 1 }
+
+describe('classifyHours — ADR-012: intent stored, classification computed', () => {
+  it('consumes covered hours in DATE order, not input order', () => {
+    const result = classifyHours(
+      [
+        { date: '2027-01-15', hours: '6.00', kind: 'billable' }, // arrives second, lands after
+        { date: '2027-01-05', hours: '6.00', kind: 'billable' }, // arrives first, consumes first
+      ],
+      { coveredHoursMo: 10 },
+      JANUARY,
+    )
+    expect(result.entries).toEqual([
+      {
+        date: '2027-01-05',
+        hours: '6.00',
+        kind: 'billable',
+        classification: 'covered',
+      },
+      {
+        date: '2027-01-15',
+        hours: '4.00',
+        kind: 'billable',
+        classification: 'covered',
+      },
+      {
+        date: '2027-01-15',
+        hours: '2.00',
+        kind: 'billable',
+        classification: 'overflow',
+      },
+    ])
+    expect(result.coveredHours).toBe('10.00')
+    expect(result.overflowHours).toBe('2.00')
+    expect(result.giftHours).toBe('0.00')
+    expect(result.remainingCoveredHours).toBe('0.00')
+  })
+
+  it('gifts are logged honestly, never billed, never consume covered hours', () => {
+    const result = classifyHours(
+      [
+        { date: '2027-01-10', hours: '2.00', kind: 'gift' },
+        { date: '2027-01-20', hours: '10.00', kind: 'billable' },
+      ],
+      { coveredHoursMo: 10 },
+      JANUARY,
+    )
+    expect(result.entries).toEqual([
+      {
+        date: '2027-01-10',
+        hours: '2.00',
+        kind: 'gift',
+        classification: 'gift',
+      },
+      {
+        date: '2027-01-20',
+        hours: '10.00',
+        kind: 'billable',
+        classification: 'covered',
+      },
+    ])
+    expect(result.giftHours).toBe('2.00')
+    expect(result.overflowHours).toBe('0.00')
+    expect(result.remainingCoveredHours).toBe('0.00')
+  })
+
+  it('pay-as-you-go engagements (no retainer) classify everything billable as overflow', () => {
+    const result = classifyHours(
+      [{ date: '2027-01-06', hours: '3.50', kind: 'billable' }],
+      { coveredHoursMo: null },
+      JANUARY,
+    )
+    expect(result.entries).toEqual([
+      {
+        date: '2027-01-06',
+        hours: '3.50',
+        kind: 'billable',
+        classification: 'overflow',
+      },
+    ])
+    expect(result.coveredHours).toBe('0.00')
+    expect(result.overflowHours).toBe('3.50')
+  })
+
+  it('drops entries outside the billing period', () => {
+    const result = classifyHours(
+      [
+        { date: '2027-01-10', hours: '2.00', kind: 'billable' },
+        { date: '2027-02-20', hours: '5.00', kind: 'billable' }, // next period
+        { date: '2026-12-31', hours: '5.00', kind: 'billable' }, // previous period
+      ],
+      { coveredHoursMo: 8 },
+      JANUARY,
+    )
+    expect(result.entries).toEqual([
+      {
+        date: '2027-01-10',
+        hours: '2.00',
+        kind: 'billable',
+        classification: 'covered',
+      },
+    ])
+    expect(result.coveredHours).toBe('2.00')
+    expect(result.remainingCoveredHours).toBe('6.00')
+  })
+
+  it('handles a fully-covered month with no overflow', () => {
+    const result = classifyHours(
+      [{ date: '2027-01-08', hours: '12.00', kind: 'billable' }],
+      { coveredHoursMo: 20 },
+      JANUARY,
+    )
+    expect(result.coveredHours).toBe('12.00')
+    expect(result.overflowHours).toBe('0.00')
+    expect(result.remainingCoveredHours).toBe('8.00')
+  })
+
+  const invalidEntries: HoursEntry[] = [
+    { date: '2027-01-08', hours: '0.00', kind: 'billable' },
+    { date: '2027-01-08', hours: '-3.00', kind: 'billable' },
+    { date: '2027-01-08', hours: 'abc', kind: 'billable' },
+    { date: '20270108', hours: '2.00', kind: 'billable' },
+    { date: '2027-13-01', hours: '2.00', kind: 'billable' },
+  ]
+  it.each(invalidEntries)('rejects invalid entry %j', (entry) => {
+    expect(() =>
+      classifyHours([entry], { coveredHoursMo: 10 }, JANUARY),
+    ).toThrow()
+  })
+
+  it('rejects invalid periods and terms', () => {
+    const entry: HoursEntry = {
+      date: '2027-01-08',
+      hours: '2.00',
+      kind: 'billable',
+    }
+    expect(() =>
+      classifyHours([entry], { coveredHoursMo: 10 }, { year: 2027, month: 13 }),
+    ).toThrow(/billing period/)
+    expect(() =>
+      classifyHours([entry], { coveredHoursMo: -5 }, JANUARY),
+    ).toThrow(/covered hours/)
+    expect(() =>
+      classifyHours([entry], { coveredHoursMo: 10.5 }, JANUARY),
+    ).toThrow(/covered hours/)
+  })
+})
