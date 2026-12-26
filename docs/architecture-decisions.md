@@ -190,7 +190,6 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** the billing engine prices overflow as hours × rate — no tier logic exists to design or test. The engine gains a parameterized warning: an engagement's effective hourly rate below the statutory ZZP presumption threshold (Wet DBA; 2027 value €38/hr — rules-as-data, yearly, accountant-verified) flags the arrangement. The schema change lands in the billing-engine stage's regeneration of migration 0000.
 
-
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
