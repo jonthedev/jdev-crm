@@ -43,6 +43,8 @@ export interface ClassifiedEntry {
 export interface HoursClassification {
   /** In-period entries in date order; an entry spanning the covered/overflow boundary is split in two. */
   entries: ClassifiedEntry[]
+  /** Entries outside the billing period — surfaced, never silently dropped (AGENTS.md: errors are observable). */
+  excluded: HoursEntry[]
   coveredHours: Money
   overflowHours: Money
   giftHours: Money
@@ -94,12 +96,17 @@ export function classifyHours(
     throw new Error(`invalid covered hours: ${JSON.stringify(coveredHoursMo)}`)
   }
 
-  const inPeriod = entries
-    .filter((entry) => {
-      assertValidDate(entry.date)
-      return entry.date >= start && entry.date <= end
-    })
-    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  const excluded: HoursEntry[] = []
+  const inPeriod: HoursEntry[] = []
+  for (const entry of entries) {
+    assertValidDate(entry.date)
+    if (entry.date >= start && entry.date <= end) {
+      inPeriod.push(entry)
+    } else {
+      excluded.push(entry)
+    }
+  }
+  inPeriod.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 
   const rows: ClassifiedEntry[] = []
   const giftCents: number[] = []
@@ -149,6 +156,7 @@ export function classifyHours(
 
   return {
     entries: rows,
+    excluded,
     coveredHours: formatMoney(sumMoney(coveredCents)),
     overflowHours: formatMoney(sumMoney(overflowCents)),
     giftHours: formatMoney(sumMoney(giftCents)),

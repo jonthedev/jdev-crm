@@ -87,7 +87,7 @@ describe('classifyHours — ADR-012: intent stored, classification computed', ()
     expect(result.overflowHours).toBe('3.50')
   })
 
-  it('drops entries outside the billing period', () => {
+  it('excludes AND REPORTS entries outside the billing period — never silently dropped', () => {
     const result = classifyHours(
       [
         { date: '2027-01-10', hours: '2.00', kind: 'billable' },
@@ -105,8 +105,32 @@ describe('classifyHours — ADR-012: intent stored, classification computed', ()
         classification: 'covered',
       },
     ])
+    expect(result.excluded).toEqual([
+      { date: '2027-02-20', hours: '5.00', kind: 'billable' },
+      { date: '2026-12-31', hours: '5.00', kind: 'billable' },
+    ])
     expect(result.coveredHours).toBe('2.00')
     expect(result.remainingCoveredHours).toBe('6.00')
+  })
+
+  it('reports the all-excluded case: nothing in period, full covered pool untouched', () => {
+    const result = classifyHours(
+      [
+        { date: '2027-02-01', hours: '3.00', kind: 'billable' },
+        { date: '2026-12-15', hours: '4.00', kind: 'gift' },
+      ],
+      { coveredHoursMo: 10 },
+      JANUARY,
+    )
+    expect(result.entries).toEqual([])
+    expect(result.excluded).toEqual([
+      { date: '2027-02-01', hours: '3.00', kind: 'billable' },
+      { date: '2026-12-15', hours: '4.00', kind: 'gift' },
+    ])
+    expect(result.coveredHours).toBe('0.00')
+    expect(result.overflowHours).toBe('0.00')
+    expect(result.giftHours).toBe('0.00')
+    expect(result.remainingCoveredHours).toBe('10.00')
   })
 
   it('handles a fully-covered month with no overflow', () => {
