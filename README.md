@@ -18,10 +18,9 @@ Personal B2B CRM for JDev Online — clients, engagements, hours, invoices (BTW 
 - **Drizzle ORM** — the schema is TypeScript that mirrors real SQL, with money columns declared NUMERIC explicitly and migrations as plain reviewable files.
 - **PostgreSQL** — exact NUMERIC money math, foreign keys enforcing the books, and no database migration needed to scale past a single user.
 - **Vitest** — the billing rules written as table-driven tests: each rule is a scenario in, expected out, running on every save.
-- **Docker Compose (web + db)** — one command starts the database and the app with identical environments everywhere. A Go billing service joins at v1.5.
+- **Docker Compose (web + db)** — one command starts the database and the app with an identical environment everywhere: local, CI, and deployed. Zero recurring infrastructure cost at v1, and the same compose pattern is how client deployments ship, so the deployment knowledge compounds. Kubernetes was rejected on purpose: one host with one user has nothing to orchestrate, and documenting that decision is what keeps it rejected. A Go billing service joins at v1.5.
 
 Full reasoning and the rejected alternatives for each choice: [docs/architecture-decisions.md](docs/architecture-decisions.md).
-- **Docker Compose (web + db)** — one command starts the database and the app with an identical environment everywhere: local, CI, and deployed. It brings zero recurring infrastructure cost at v1, and the same compose pattern is how client deployments ship, so the deployment knowledge compounds. Kubernetes was rejected on purpose: one host with one user has nothing to orchestrate, and documenting that decision is what keeps it rejected.
 
 ## Development
 
