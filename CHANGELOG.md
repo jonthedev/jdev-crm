@@ -10,3 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Project documentation: `AGENTS.md` (rules for AI coding agents), `docs/strategy-v1.md` (scope, stack decisions, data model, 14-day plan), `docs/kickoff.md` (prep checklist, Docker strategy, skills shortlist), `README.md`, `CHANGELOG.md`
+- The database now runs with one command: `docker compose up -d db` starts PostgreSQL 17 on a named volume with a healthcheck, bound to host `127.0.0.1:5433` — 5432 stays free for the machine-wide Homebrew postgres. Secrets and config come from a gitignored `.env` (see `.env.example`, placeholders only — never real credentials); the compose file hardcodes no values and refuses to start if any Postgres variable is unset
+
+### Changed
+
+- A fresh clone now gets exact tool versions: Node 22 (`.nvmrc`, `engines`) and pnpm 10.28.2 (`packageManager`)
+
+### Fixed
+
+- `pnpm lint` and `pnpm check` pass again: generated build output and third-party agent skills are no longer linted or formatted
+
+[unreleased]: https://github.com/jonthedev/jdev-crm/compare/main...HEAD
