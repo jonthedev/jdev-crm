@@ -82,6 +82,12 @@ _Avoid_: VAT rate
 The EU B2B arrangement where the **Client** accounts for the VAT: the **Invoice** shows a 0% **BTW Rate** and states BTW verlegd.
 _Avoid_: VAT exemption, export
 
+**VAT Regime**:
+The BTW classification derived from a **Client**'s country — `nl_21`,
+`eu_reverse_charge`, or `non_eu_zero` — snapshotted onto each **Invoice**
+alongside the **BTW Rate** (ADR-016).
+_Avoid_: VAT status, tax class
+
 **Set-aside**:
 The configurable percentage of income reserved for taxes — default 40%. An approximation, clearly labeled; never a tax filing.
 _Avoid_: tax reserve, savings percentage

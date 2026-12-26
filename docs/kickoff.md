@@ -20,15 +20,15 @@
 - [x] Create `dev` branch from `main`; feature work happens on `feat/*` branches merged into `dev` by PR — first real cycle already run: delivery-loop docs landed on `main` by PR
 - [x] Assemble agent profile/permissions config — done in Zed settings (22 Dec): **Builder** (GLM-5.3 Flash, write + terminal with per-command prompts) and **Architect** (GLM-5.3, read-only) profiles; delivery loop documented in ai-assisted-delivery docs/editors-and-agents.md
 - [x] Skills installed (see shortlist below) — only the ones needed for the build
-- [ ] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
+- [x] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
 
 ## Day 1 — foundation
 
-- [ ] Scaffold TanStack Start (TypeScript, SSR + server functions), pnpm
-- [ ] docker-compose.yml: `db` (postgres:17-alpine + named volume) — `web` runs via pnpm dev until containerized
-- [ ] Drizzle init: schema from `docs/strategy-v1.md` data model (clients, engagements, hours_entries, invoices, invoice_lines, costs)
-- [ ] First migration runs clean; drizzle-kit studio opens against real tables
-- [ ] GitHub Actions CI gate: eslint → typecheck → vitest → build on every push. Nothing merges red
+- [x] Scaffold TanStack Start (TypeScript, SSR + server functions), pnpm
+- [x] docker-compose.yml: `db` (postgres:17-alpine + named volume) — `web` runs via pnpm dev until containerized
+- [x] Drizzle init: schema from `docs/strategy-v1.md` data model (clients, engagements, hours_entries, invoices, invoice_lines, costs)
+- [x] First migration runs clean; drizzle-kit studio opens against real tables
+- [x] GitHub Actions CI gate: eslint → typecheck → vitest → build on every push. Nothing merges red
 
 ## Week 1 — domain before UI
 
@@ -51,6 +51,7 @@
 
 1. **Now (build weeks):** only `db` runs in Docker — postgres:17-alpine, named volume, port on 127.0.0.1, healthcheck. The app runs on the host via `pnpm dev` for hot-reload speed. The compose file in the Day 1 section is the whole day-1 setup.
 2. **At ship (v1 works):** add the `web` container — multi-stage Dockerfile (build stage: pnpm install + build; runtime stage: output only, no devDependencies), `depends_on: db: service_healthy`, `DATABASE_URL` pointing at the compose hostname, secrets from gitignored `.env`.
+   - Ship-phase checklist (architect ruling, 2026-12-26 — record now, build later): the web container's `DATABASE_URL` is derived inside compose from the parts (`postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}`); the app connects as a **non-superuser** role — `POSTGRES_USER` is the cluster superuser, fine locally, wrong for a deployed container.
 3. **v1.5:** `api-go` joins as the third container (billing/PDF domain boundary — not a layer split).
 
 Never: `docker compose down -v` without approval (the books live in the volume), DB port exposed beyond 127.0.0.1, or backups stored inside Docker.
@@ -59,15 +60,15 @@ Never: `docker compose down -v` without approval (the books live in the volume),
 
 Install per need, not all at once — every skill loads into agent context:
 
-| Phase | Skill | Install | Why |
-|---|---|---|---|
-| Plan | `domain-modeling` | `npx skills add mattpocock/skills` | Modeling the engagement/hours/invoice domain before coding — **days 1–3, then off** |
-| Plan | `to-spec` / `grill-me` | `npx skills add mattpocock/skills` | Turns the strategy doc into an implementable spec |
-| Build (API) | `vercel-react-best-practices` | `npx skills add vercel-labs/agent-skills` | React/TS patterns the agents should follow |
-| Build (UI) | `frontend-design` | `npx skills add anthropics/skills` | Design quality on the minimal UI — **from day 7, when the UI week starts** |
-| Data | `supabase-postgres-best-practices` | `npx skills add supabase/agent-skills` | Postgres patterns (applies self-hosted, not just Supabase) |
-| Verify | `verification-before-completion` | `npx skills add obra/superpowers` | Matches the house doctrine — **active from day 1, every PR** |
-| v2 | `pdf`, `playwright-cli` | `npx skills add anthropics/skills` / `microsoft/playwright-cli` | PDFs and e2e when pulled |
+| Phase       | Skill                              | Install                                                         | Why                                                                                 |
+| ----------- | ---------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Plan        | `domain-modeling`                  | `npx skills add mattpocock/skills`                              | Modeling the engagement/hours/invoice domain before coding — **days 1–3, then off** |
+| Plan        | `to-spec` / `grill-me`             | `npx skills add mattpocock/skills`                              | Turns the strategy doc into an implementable spec                                   |
+| Build (API) | `vercel-react-best-practices`      | `npx skills add vercel-labs/agent-skills`                       | React/TS patterns the agents should follow                                          |
+| Build (UI)  | `frontend-design`                  | `npx skills add anthropics/skills`                              | Design quality on the minimal UI — **from day 7, when the UI week starts**          |
+| Data        | `supabase-postgres-best-practices` | `npx skills add supabase/agent-skills`                          | Postgres patterns (applies self-hosted, not just Supabase)                          |
+| Verify      | `verification-before-completion`   | `npx skills add obra/superpowers`                               | Matches the house doctrine — **active from day 1, every PR**                        |
+| v2          | `pdf`, `playwright-cli`            | `npx skills add anthropics/skills` / `microsoft/playwright-cli` | PDFs and e2e when pulled                                                            |
 
 Skip for this build: Prisma skills (Drizzle is chosen), deploy-to-vercel (compose target), Azure skills (no AWS/Azure in v1).
 

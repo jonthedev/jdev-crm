@@ -1,7 +1,7 @@
 # JDev CRM — strategy (v1)
 
 **Updated:** 2026-12-18 (rev 3 — final: TypeScript-first v1 with PostgreSQL + Docker from day 1; Go billing/PDF microservice extraction at v1.5. Rev 2's day-1 Go plan reverted after review — see decisions table)
-**Status:** build starts Monday 21 Dec — two dedicated weeks
+**Status:** build underway — relaxed timeline (owner decision, 2026-12-24); the essential-cutline ordering still governs
 **Purpose:** run JDev Online's business from one place — clients, engagements, hours, invoices, costs, printable invoices. Second purpose: a real production app proving the B2B/technical story. Third: the hub that makes a multi-client portfolio manageable.
 
 Strategy first, generation second — same doctrine as everything else.
@@ -14,10 +14,10 @@ Right now the business runs in chat logs, markdown files and a spreadsheet-shape
 
 Two containers on one compose network from day 1:
 
-| Container | Stack | Job |
-|---|---|---|
-| **web** | TanStack Start (React + TypeScript, SSR + server functions), Drizzle ORM, Vitest for the money rules | The UI *and* the money brain — server functions own data access, business rules and BTW math |
-| **db** | PostgreSQL + persistent volume | The books — NUMERIC money types, FK constraints |
+| Container | Stack                                                                                                | Job                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **web**   | TanStack Start (React + TypeScript, SSR + server functions), Drizzle ORM, Vitest for the money rules | The UI _and_ the money brain — server functions own data access, business rules and BTW math |
+| **db**    | PostgreSQL + persistent volume                                                                       | The books — NUMERIC money types, FK constraints                                              |
 
 At **v1.5** a third container joins: a Go billing/PDF microservice (see decisions table). The frontend and database never change.
 
@@ -53,16 +53,16 @@ Pull rule unchanged: backlog items get built when pulled by pain, in priority or
 
 ## Decisions (and the alternatives rejected)
 
-| Decision | Alternative considered | Why | Revisit trigger |
-|---|---|---|---|
-| **TypeScript-first v1** — TanStack Start + server functions + Drizzle + Vitest | Go API from day 1 | Existing mastery moves at speed; the money rules ship bug-free in the language where I can review agent output at full strength — the verification gate is the paid skill, and it's weakest in an unfamiliar language | The planned revisit: v1.5 Go extraction |
-| **PostgreSQL from day 1** | SQLite (rev 1) | Native NUMERIC precision for BTW and rate math, FK constraints, no file-locking limits, zero migration debt later — the one improvement worth keeping from rev 2 | Only on a hard blocker |
-| **Go billing + PDF microservice at v1.5, against the same Postgres DB** | Go from day 1 (rev 2) | Authentic TS→Go extraction case study for the site; Go learning stays fun instead of deadline-stressed; no 14-day risk on unfamiliar syntax | — |
-| **Money math with table-driven tests (Vitest)** | arithmetic inline in server functions | Enforces the discipline (two-tier rates, 3-day cap, no entry no claim) deterministically | never — always tested |
-| **Docker compose: web + db now, Go service joins at v1.5** | 3 services from day 1; bare metal | Reproducible from day 1, grows exactly when the Go extraction lands | Managed cloud later |
-| **No Kubernetes** | k3s/minikube lab | Two hosts, one user — compose handles it without K8s operational overhead | Dedicated K8s learning lab, or multi-service growth |
-| **Costs ledger in v1** | expenses in a spreadsheet | Quarterly BTW filing needs expense VAT records; reimbursement math and the homelab hardware record hang off it | — |
-| **Verification gate per release** — build + tests + manual pass | shipping on vibes | house doctrine | never |
+| Decision                                                                       | Alternative considered                | Why                                                                                                                                                                                                                   | Revisit trigger                                     |
+| ------------------------------------------------------------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **TypeScript-first v1** — TanStack Start + server functions + Drizzle + Vitest | Go API from day 1                     | Existing mastery moves at speed; the money rules ship bug-free in the language where I can review agent output at full strength — the verification gate is the paid skill, and it's weakest in an unfamiliar language | The planned revisit: v1.5 Go extraction             |
+| **PostgreSQL from day 1**                                                      | SQLite (rev 1)                        | Native NUMERIC precision for BTW and rate math, FK constraints, no file-locking limits, zero migration debt later — the one improvement worth keeping from rev 2                                                      | Only on a hard blocker                              |
+| **Go billing + PDF microservice at v1.5, against the same Postgres DB**        | Go from day 1 (rev 2)                 | Authentic TS→Go extraction case study for the site; Go learning stays fun instead of deadline-stressed; no 14-day risk on unfamiliar syntax                                                                           | —                                                   |
+| **Money math with table-driven tests (Vitest)**                                | arithmetic inline in server functions | Enforces the discipline (two-tier rates, 3-day cap, no entry no claim) deterministically                                                                                                                              | never — always tested                               |
+| **Docker compose: web + db now, Go service joins at v1.5**                     | 3 services from day 1; bare metal     | Reproducible from day 1, grows exactly when the Go extraction lands                                                                                                                                                   | Managed cloud later                                 |
+| **No Kubernetes**                                                              | k3s/minikube lab                      | Two hosts, one user — compose handles it without K8s operational overhead                                                                                                                                             | Dedicated K8s learning lab, or multi-service growth |
+| **Costs ledger in v1**                                                         | expenses in a spreadsheet             | Quarterly BTW filing needs expense VAT records; reimbursement math and the homelab hardware record hang off it                                                                                                        | —                                                   |
+| **Verification gate per release** — build + tests + manual pass                | shipping on vibes                     | house doctrine                                                                                                                                                                                                        | never                                               |
 
 ## Data model sketch (Postgres)
 
@@ -70,18 +70,22 @@ Pull rule unchanged: backlog items get built when pulled by pain, in priority or
 clients       (id, name, status, rate_tier, max_days_per_week, vat_id, currency, notes)
 engagements   (id, client_id FK, retainer_amount NUMERIC, covered_hours_mo INT,
                overflow_rate_low NUMERIC, overflow_rate_high NUMERIC, currency,
-               active BOOL, started_at DATE)
-hours_entries (id, engagement_id FK, date, hours NUMERIC,
-               kind TEXT CHECK (kind IN ('retainer','overflow','gift')),
-               billable BOOL, note)
-invoices      (id, client_id FK, month, invoice_number TEXT NULL,
-               status TEXT CHECK (status IN ('draft','sent','paid')), currency TEXT,
-               vat_rate NUMERIC NOT NULL DEFAULT 21.00,
+               active BOOL, started_at DATE, ended_at DATE)
+hours_entries (id, engagement_id FK, date, hours NUMERIC CHECK (hours > 0),
+               kind TEXT CHECK (kind IN ('billable','gift')), note)
+invoices      (id, client_id FK, billing_period DATE CHECK (first of month),
+               invoice_number TEXT NULL UNIQUE, status TEXT CHECK (status IN ('draft','sent','paid')),
+               issued_at DATE NULL, paid_at DATE NULL,
+               kind TEXT CHECK (kind IN ('invoice','credit')), corrects_invoice_id FK NULL,
+               currency TEXT, vat_rate NUMERIC NOT NULL DEFAULT 21.00,
                total_ex_vat NUMERIC, vat NUMERIC, total NUMERIC)
-invoice_lines (id, invoice_id FK, kind TEXT, hours NUMERIC, rate NUMERIC, amount NUMERIC)
+invoice_lines (id, invoice_id FK, kind TEXT CHECK (kind IN ('retainer','overflow','reimbursable_cost')),
+               hours NUMERIC NULL, rate NUMERIC NULL, amount NUMERIC)
 costs         (id, date, description, category TEXT, amount_ex_vat NUMERIC, vat NUMERIC,
                client_id FK NULL, reimbursable BOOL, receipt_ref)
 ```
+
+The authoritative constraint layer — enums, CHECKs, FK graph, the partial unique index, the delete-guard trigger — is `drizzle/0000_dark_calypso.sql`; this sketch stays at shape level (ADR-012/013/014).
 
 Money is NUMERIC — never float. The `kind` fields matter: retainer-covered, billed overflow, and labeled gifts are different things and the books say so. `costs.client_id` + `reimbursable` is the reimbursement math: client-tied costs surface as invoice lines; unlinked costs are business expenses feeding the tax picture — and, from phase 2, the AI-homelab hardware record.
 
@@ -89,12 +93,12 @@ Invoice numbers follow the Dutch factuureisen: sequential, gap-free, unique. `in
 
 ## The 14-day plan — with cutlines
 
-| Days | Deliverable |
-|---|---|
-| 1–2 | docker-compose.yml (web + db), Drizzle schema + migrations, repo + AGENTS.md rules, GitHub Actions CI gate (eslint + typecheck + vitest + build on every push) |
-| 3–6 | Billing/tax engine in TypeScript — two-tier rates, day caps, BTW + set-aside — table-driven Vitest tests, then server functions CRUD |
-| 7–11 | TanStack UI: clients, hours tracker, invoice builder (Query, Router, Table, Form) |
-| 12–14 | Printable invoice view, nightly pg_dump backups, end-to-end verification pass |
+| Days  | Deliverable                                                                                                                                                    |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1–2   | docker-compose.yml (web + db), Drizzle schema + migrations, repo + AGENTS.md rules, GitHub Actions CI gate (eslint + typecheck + vitest + build on every push) |
+| 3–6   | Billing/tax engine in TypeScript — two-tier rates, day caps, BTW + set-aside — table-driven Vitest tests, then server functions CRUD                           |
+| 7–11  | TanStack UI: clients, hours tracker, invoice builder (Query, Router, Table, Form)                                                                              |
+| 12–14 | Printable invoice view, nightly pg_dump backups, end-to-end verification pass                                                                                  |
 
 **Essential (v1 ships when these run):** compose up, schema/migrations, CI gate on every push, tested billing engine, CRUD server functions, minimal UI (clients + hours + invoice list/totals), BTW + set-aside, nightly backup.
 **Slippable without breaking v1:** polished TanStack Table/Form (plain forms fine), gift-labeling UI (a `kind` dropdown is enough), anything cosmetic.
@@ -115,4 +119,4 @@ This repo runs on the `ai-assisted-delivery` workflow: AGENTS.md policy before a
 
 ---
 
-*Jonathan Kaonga — JDev Online (KVK 93792670). This doc is the source of truth for v1 scope; changes to scope change this doc first.*
+_Jonathan Kaonga — JDev Online (KVK 93792670). This doc is the source of truth for v1 scope; changes to scope change this doc first._
