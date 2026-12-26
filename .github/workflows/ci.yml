@@ -1,0 +1,48 @@
+name: CI
+
+# AGENTS.md contract: lint → typecheck → test → build, green on every push,
+# nothing merges red. Runs on all branches; duplicate runs on PR branches are
+# accepted (boring beats clever).
+#
+# No Postgres service, no secrets, no env vars — nothing on day 1 touches a DB
+# at test time (deliberate; the schema smoke test is a pure import).
+#
+# No schema-drift check (db:generate + git diff): the hand-appended trigger in
+# drizzle/0000_dark_calypso.sql makes regeneration always differ, so CI drift
+# checking would false-red forever. Drift stays a local pre-migrate habit.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs the pnpm pinned in package.json > packageManager.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: lint
+        run: pnpm lint
+
+      - name: format-check
+        run: pnpm check
+
+      - name: typecheck
+        run: pnpm typecheck
+
+      - name: test
+        run: pnpm test
+
+      - name: build
+        run: pnpm build
