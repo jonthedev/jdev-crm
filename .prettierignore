@@ -1,3 +1,7 @@
+.agents
+.env*
+.output
+.tanstack
 package-lock.json
 pnpm-lock.yaml
 yarn.lock

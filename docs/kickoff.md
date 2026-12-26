@@ -59,15 +59,15 @@ Never: `docker compose down -v` without approval (the books live in the volume),
 
 Install per need, not all at once — every skill loads into agent context:
 
-| Phase | Skill | Install | Why |
-|---|---|---|---|
-| Plan | `domain-modeling` | `npx skills add mattpocock/skills` | Modeling the engagement/hours/invoice domain before coding — **days 1–3, then off** |
-| Plan | `to-spec` / `grill-me` | `npx skills add mattpocock/skills` | Turns the strategy doc into an implementable spec |
-| Build (API) | `vercel-react-best-practices` | `npx skills add vercel-labs/agent-skills` | React/TS patterns the agents should follow |
-| Build (UI) | `frontend-design` | `npx skills add anthropics/skills` | Design quality on the minimal UI — **from day 7, when the UI week starts** |
-| Data | `supabase-postgres-best-practices` | `npx skills add supabase/agent-skills` | Postgres patterns (applies self-hosted, not just Supabase) |
-| Verify | `verification-before-completion` | `npx skills add obra/superpowers` | Matches the house doctrine — **active from day 1, every PR** |
-| v2 | `pdf`, `playwright-cli` | `npx skills add anthropics/skills` / `microsoft/playwright-cli` | PDFs and e2e when pulled |
+| Phase       | Skill                              | Install                                                         | Why                                                                                 |
+| ----------- | ---------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Plan        | `domain-modeling`                  | `npx skills add mattpocock/skills`                              | Modeling the engagement/hours/invoice domain before coding — **days 1–3, then off** |
+| Plan        | `to-spec` / `grill-me`             | `npx skills add mattpocock/skills`                              | Turns the strategy doc into an implementable spec                                   |
+| Build (API) | `vercel-react-best-practices`      | `npx skills add vercel-labs/agent-skills`                       | React/TS patterns the agents should follow                                          |
+| Build (UI)  | `frontend-design`                  | `npx skills add anthropics/skills`                              | Design quality on the minimal UI — **from day 7, when the UI week starts**          |
+| Data        | `supabase-postgres-best-practices` | `npx skills add supabase/agent-skills`                          | Postgres patterns (applies self-hosted, not just Supabase)                          |
+| Verify      | `verification-before-completion`   | `npx skills add obra/superpowers`                               | Matches the house doctrine — **active from day 1, every PR**                        |
+| v2          | `pdf`, `playwright-cli`            | `npx skills add anthropics/skills` / `microsoft/playwright-cli` | PDFs and e2e when pulled                                                            |
 
 Skip for this build: Prisma skills (Drizzle is chosen), deploy-to-vercel (compose target), Azure skills (no AWS/Azure in v1).
 

@@ -168,4 +168,4 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 ---
 
-*Each decision supersedes only what it explicitly names. New decisions append with date and context; superseded entries stay for the record.*
+_Each decision supersedes only what it explicitly names. New decisions append with date and context; superseded entries stay for the record._
