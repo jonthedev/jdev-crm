@@ -67,9 +67,10 @@ Pull rule unchanged: backlog items get built when pulled by pain, in priority or
 ## Data model sketch (Postgres)
 
 ```sql
-clients       (id, name, status, rate_tier, max_days_per_week, vat_id, currency, notes)
+clients       (id, name, status, rate_tier, max_days_per_week, vat_id,
+               country CHAR(2), address TEXT, currency, notes)
 engagements   (id, client_id FK, retainer_amount NUMERIC, covered_hours_mo INT,
-               overflow_rate_low NUMERIC, overflow_rate_high NUMERIC, currency,
+               overflow_rate NUMERIC, currency,
                active BOOL, started_at DATE, ended_at DATE)
 hours_entries (id, engagement_id FK, date, hours NUMERIC CHECK (hours > 0),
                kind TEXT CHECK (kind IN ('billable','gift')), note)
@@ -78,14 +79,15 @@ invoices      (id, client_id FK, billing_period DATE CHECK (first of month),
                issued_at DATE NULL, paid_at DATE NULL,
                kind TEXT CHECK (kind IN ('invoice','credit')), corrects_invoice_id FK NULL,
                currency TEXT, vat_rate NUMERIC NOT NULL DEFAULT 21.00,
+               vat_regime TEXT CHECK (vat_regime IN ('nl_21','eu_reverse_charge','non_eu_zero')),
                total_ex_vat NUMERIC, vat NUMERIC, total NUMERIC)
 invoice_lines (id, invoice_id FK, kind TEXT CHECK (kind IN ('retainer','overflow','reimbursable_cost')),
-               hours NUMERIC NULL, rate NUMERIC NULL, amount NUMERIC)
+               hours NUMERIC NULL, rate NUMERIC NULL, amount NUMERIC, cost_id FK NULL UNIQUE WHEN SET)
 costs         (id, date, description, category TEXT, amount_ex_vat NUMERIC, vat NUMERIC,
                client_id FK NULL, reimbursable BOOL, receipt_ref)
 ```
 
-The authoritative constraint layer — enums, CHECKs, FK graph, the partial unique index, the delete-guard trigger — is `drizzle/0000_dark_calypso.sql`; this sketch stays at shape level (ADR-012/013/014).
+The authoritative constraint layer — enums, CHECKs, FK graph, the partial unique index, the delete-guard trigger — is `drizzle/` (migrations 0000 + 0001); this sketch stays at shape level (ADR-012/013/014/016/017).
 
 Money is NUMERIC — never float. The `kind` fields matter: retainer-covered, billed overflow, and labeled gifts are different things and the books say so. `costs.client_id` + `reimbursable` is the reimbursement math: client-tied costs surface as invoice lines; unlinked costs are business expenses feeding the tax picture — and, from phase 2, the AI-homelab hardware record.
 

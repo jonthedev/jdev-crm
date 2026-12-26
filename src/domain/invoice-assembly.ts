@@ -15,12 +15,12 @@
  * Pure per ADR-010: JSON-serializable in/out, no DB, no HTTP, no env.
  */
 
-import { classifyHours, billingPeriodStart } from './hours'
-import type { BillingPeriod, HoursEntry } from './hours'
-import { formatMoney, multiplyMoney, parseMoney, sumMoney } from './money'
-import type { Money } from './money'
-import { computeTotals, deriveVatRegime } from './vat'
-import type { VatRegime } from './vat'
+import { classifyHours, billingPeriodStart } from './hours.ts'
+import type { BillingPeriod, HoursEntry } from './hours.ts'
+import { formatMoney, multiplyMoney, parseMoney, sumMoney } from './money.ts'
+import type { Money } from './money.ts'
+import { computeTotals, deriveVatRegime } from './vat.ts'
+import type { VatRegime } from './vat.ts'
 
 /** The BTW rate each regime bills at — rules-as-data (ADR-009/016). */
 export const VAT_RATE_BY_REGIME: Record<VatRegime, Money> = {
@@ -64,6 +64,8 @@ export interface DraftInvoiceLine {
   hours: Money | null
   rate: Money | null
   amount: Money
+  /** Reimbursable-cost lines carry the cost they bill — one line per cost, ever (ADR-007). */
+  costId: number | null
 }
 
 export interface InvoiceDraft {
@@ -119,7 +121,13 @@ export function assembleInvoice(input: AssembleInvoiceInput): InvoiceDraft {
     if (retainerCents <= 0) {
       throw new Error(`retainer must be positive: ${JSON.stringify(retainer)}`)
     }
-    lines.push({ kind: 'retainer', hours: null, rate: null, amount: retainer })
+    lines.push({
+      kind: 'retainer',
+      hours: null,
+      rate: null,
+      amount: retainer,
+      costId: null,
+    })
   }
 
   const classification = classifyHours(
@@ -137,6 +145,7 @@ export function assembleInvoice(input: AssembleInvoiceInput): InvoiceDraft {
       hours: entry.hours,
       rate: input.engagement.overflowRate,
       amount: formatMoney(multiplyMoney(overflowHoursCents, overflowRateCents)),
+      costId: null,
     })
   }
 
@@ -153,6 +162,7 @@ export function assembleInvoice(input: AssembleInvoiceInput): InvoiceDraft {
       hours: null,
       rate: null,
       amount: cost.amount,
+      costId: cost.costId,
     })
   }
 

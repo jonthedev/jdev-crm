@@ -32,9 +32,9 @@
 
 ## Week 1 — domain before UI
 
-- [ ] `src/domain`: rate-tier logic, retainer-vs-overflow classification, day-cap enforcement, BTW (21%), set-aside (configurable %, default 40) — **table-driven Vitest tests first**
-- [ ] Server functions CRUD: clients, engagements, hours
-- [ ] Minimal UI: list/create clients, log hours, list invoices — plain forms are fine
+- [x] `src/domain`: retainer-vs-overflow classification, day-cap enforcement, VAT regime + BTW math, set-aside (configurable %, default 40), effective-rate guard — **table-driven Vitest tests first** (ADR-017: no tier logic — the tier is a display label)
+- [x] Server functions CRUD: clients, engagements, hours, costs — with typed error taxonomy (docs/server-functions.md)
+- [ ] Minimal UI: list/create clients, log hours, list invoices — plain forms are fine (HUMAN-authored — Stage 5, see docs/tanstack-roadmap.md)
 
 ## Week 2 — invoices and the gate
 

@@ -10,8 +10,8 @@
  * Pure per ADR-010.
  */
 
-import { applyRateBp, formatMoney, parseMoney, sumMoney } from './money'
-import type { Money } from './money'
+import { applyRateBp, formatMoney, parseMoney, sumMoney } from './money.ts'
+import type { Money } from './money.ts'
 
 /** ISO 3166-1 alpha-2 codes of the EU members (rules-as-data; verify at pull time, never assume). */
 export const EU_COUNTRIES: ReadonlySet<string> = new Set([

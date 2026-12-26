@@ -51,9 +51,27 @@ describe('assembleInvoice — the pure draft (Stage 3)', () => {
     // pool untouched; Jan-15 splits 4 covered + 2 overflow. Overflow bills ONE line:
     // 2h × 85.00 = 170.00. Retainer is flat, the cost re-bills ex VAT — cost last.
     expect(draft.lines).toEqual([
-      { kind: 'retainer', hours: null, rate: null, amount: '2500.00' },
-      { kind: 'overflow', hours: '2.00', rate: '85.00', amount: '170.00' },
-      { kind: 'reimbursable_cost', hours: null, rate: null, amount: '120.00' },
+      {
+        kind: 'retainer',
+        hours: null,
+        rate: null,
+        amount: '2500.00',
+        costId: null,
+      },
+      {
+        kind: 'overflow',
+        hours: '2.00',
+        rate: '85.00',
+        amount: '170.00',
+        costId: null,
+      },
+      {
+        kind: 'reimbursable_cost',
+        hours: null,
+        rate: null,
+        amount: '120.00',
+        costId: 7,
+      },
     ])
 
     // Totals: 2500 + 170 + 120 = 2790.00 → BTW 21% = 585.90 → 3375.90
@@ -77,8 +95,20 @@ describe('assembleInvoice — the pure draft (Stage 3)', () => {
     expect(draft.vatRegime).toBe('non_eu_zero')
     expect(draft.vatRate).toBe('0.00')
     expect(draft.lines).toEqual([
-      { kind: 'overflow', hours: '1.25', rate: '85.00', amount: '106.25' },
-      { kind: 'overflow', hours: '2.00', rate: '85.00', amount: '170.00' },
+      {
+        kind: 'overflow',
+        hours: '1.25',
+        rate: '85.00',
+        amount: '106.25',
+        costId: null,
+      },
+      {
+        kind: 'overflow',
+        hours: '2.00',
+        rate: '85.00',
+        amount: '170.00',
+        costId: null,
+      },
     ])
     expect(draft.totalExVat).toBe('276.25')
     expect(draft.vat).toBe('0.00')
@@ -97,7 +127,13 @@ describe('assembleInvoice — the pure draft (Stage 3)', () => {
     expect(draft.vatRegime).toBe('eu_reverse_charge')
     expect(draft.vatRate).toBe('0.00')
     expect(draft.lines).toEqual([
-      { kind: 'retainer', hours: null, rate: null, amount: '2500.00' },
+      {
+        kind: 'retainer',
+        hours: null,
+        rate: null,
+        amount: '2500.00',
+        costId: null,
+      },
     ])
     expect(draft.vat).toBe('0.00')
     expect(draft.total).toBe('2500.00')

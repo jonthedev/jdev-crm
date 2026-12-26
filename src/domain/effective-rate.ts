@@ -11,8 +11,8 @@
  * retainerCents < thresholdCents × coveredHours — no division, no rounding.
  */
 
-import { formatMoney, parseMoney, roundDivHalfAwayFromZero } from './money'
-import type { Money } from './money'
+import { formatMoney, parseMoney, roundDivHalfAwayFromZero } from './money.ts'
+import type { Money } from './money.ts'
 
 /** Wet DBA ZZP presumption threshold, €/hour — 2027 value; accountant-verified yearly. */
 export const ZZP_PRESUMPTION_THRESHOLD_2027 = 38

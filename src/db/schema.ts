@@ -178,13 +178,21 @@ export const invoiceLines = pgTable(
     hours: numeric('hours', { precision: 6, scale: 2 }),
     rate: numeric('rate', { precision: 12, scale: 2 }),
     amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+    /** Set on reimbursable_cost lines — one line per cost, ever (ADR-007, no double billing). */
+    costId: integer('cost_id').references(() => costs.id, {
+      onDelete: 'restrict',
+    }),
   },
-  () => [
+  (table) => [
     // Overflow lines must carry the hours and rate they were billed at.
     check(
       'invoice_lines_overflow_carries_hours_and_rate',
       sql`((kind <> 'overflow') or ((hours is not null) and (rate is not null)))`,
     ),
+    // A cost surfaces on at most one invoice line, ever (ADR-007).
+    uniqueIndex('invoice_lines_cost_id_unique')
+      .on(table.costId)
+      .where(sql`cost_id is not null`),
   ],
 )
 

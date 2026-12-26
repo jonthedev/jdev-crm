@@ -9,8 +9,8 @@
  * Pure per ADR-010: JSON-serializable in/out, no DB, no HTTP, no env.
  */
 
-import { formatMoney, parseMoney, sumMoney } from './money'
-import type { Money } from './money'
+import { formatMoney, parseMoney, sumMoney } from './money.ts'
+import type { Money } from './money.ts'
 
 export interface HoursEntry {
   /** ISO date, `YYYY-MM-DD`. */

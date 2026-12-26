@@ -7,8 +7,8 @@
  * Pure per ADR-010.
  */
 
-import { parseMoney } from './money'
-import type { Money } from './money'
+import { parseMoney } from './money.ts'
+import type { Money } from './money.ts'
 
 export interface DayWork {
   /** ISO date, `YYYY-MM-DD`. */

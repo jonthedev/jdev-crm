@@ -1,0 +1,3 @@
+ALTER TABLE "invoice_lines" ADD COLUMN "cost_id" integer;--> statement-breakpoint
+ALTER TABLE "invoice_lines" ADD CONSTRAINT "invoice_lines_cost_id_costs_id_fk" FOREIGN KEY ("cost_id") REFERENCES "public"."costs"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "invoice_lines_cost_id_unique" ON "invoice_lines" USING btree ("cost_id") WHERE cost_id is not null;

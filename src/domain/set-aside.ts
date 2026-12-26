@@ -7,8 +7,8 @@
  * Pure per ADR-010.
  */
 
-import { applyRateBp, formatMoney, parseMoney } from './money'
-import type { Money } from './money'
+import { applyRateBp, formatMoney, parseMoney } from './money.ts'
+import type { Money } from './money.ts'
 
 export const DEFAULT_SET_ASIDE_PCT = 40
 

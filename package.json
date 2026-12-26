@@ -38,7 +38,8 @@
     "postgres": "^4.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "tailwindcss": "^4.1.18"
+    "tailwindcss": "^4.1.18",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tanstack/devtools-vite": "0.8.8",
@@ -66,7 +67,6 @@
       "@tailwindcss/vite",
       "@tanstack/devtools-vite",
       "@tanstack/eslint-config",
-      "@tanstack/react-devtools",
       "@tanstack/react-query",
       "@tanstack/react-query-devtools",
       "@tanstack/react-router",
@@ -78,14 +78,19 @@
       "@types/react",
       "@types/react-dom",
       "@vitejs/plugin-react",
+      "drizzle-kit",
+      "drizzle-orm",
       "eslint",
       "nitro",
+      "postgres",
       "prettier",
       "react",
       "react-dom",
       "tailwindcss",
       "typescript",
-      "vite"
+      "vite",
+      "vitest",
+      "zod"
     ]
   }
 }

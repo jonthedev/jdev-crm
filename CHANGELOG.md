@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Postgres db via docker compose (loopback-only port, healthcheck, named volume)
 - Drizzle schema + initial migration — constraint-hardened, delete-guard trigger
 - GitHub Actions CI gate (`gate`: lint → format-check → typecheck → test → build)
+- Server-function API layer (`src/functions`, TanStack Start): typed result envelope with a five-code error taxonomy and zod-validated inputs at every boundary — CRUD for clients, engagements, hours, and costs; invoice draft assembly from the books; and the gapless draft → sent number transaction (advisory-locked per issue year, ADR-009). Migration 0001 links `invoice_lines.cost_id` so a reimbursable cost can never be billed twice (ADR-007). Contract reference for the UI: `docs/server-functions.md`
 
 ### Changed
 
