@@ -24,9 +24,26 @@ Full reasoning and the rejected alternatives for each choice: [docs/architecture
 
 ## Development
 
-Prerequisites: Node 22+, pnpm, Docker (for the database).
+Prerequisites: Node 22 (pinned in [`.nvmrc`](.nvmrc)), pnpm (pinned in `package.json` → `packageManager`), Docker (for the database).
 
-Commands appear here as the scaffold lands.
+```sh
+pnpm install
+docker compose up -d db   # Postgres 17 on 127.0.0.1:5433 — config from .env (copy .env.example)
+pnpm db:migrate           # apply the migrations in drizzle/
+pnpm dev                  # the app on http://localhost:3000
+```
+
+### Checks
+
+```sh
+pnpm lint          # eslint
+pnpm check         # prettier
+pnpm typecheck     # tsc --noEmit
+pnpm test          # vitest
+pnpm build         # production build (also the CI gate's last step)
+pnpm db:generate   # regenerate SQL from src/db/schema.ts
+pnpm db:studio     # browse the database at local.drizzle.studio
+```
 
 ---
 

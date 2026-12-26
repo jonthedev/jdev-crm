@@ -20,15 +20,15 @@
 - [x] Create `dev` branch from `main`; feature work happens on `feat/*` branches merged into `dev` by PR — first real cycle already run: delivery-loop docs landed on `main` by PR
 - [x] Assemble agent profile/permissions config — done in Zed settings (22 Dec): **Builder** (GLM-5.3 Flash, write + terminal with per-command prompts) and **Architect** (GLM-5.3, read-only) profiles; delivery loop documented in ai-assisted-delivery docs/editors-and-agents.md
 - [x] Skills installed (see shortlist below) — only the ones needed for the build
-- [ ] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
+- [x] Node + pnpm versions pinned (`packageManager` field / `.nvmrc`)
 
 ## Day 1 — foundation
 
-- [ ] Scaffold TanStack Start (TypeScript, SSR + server functions), pnpm
-- [ ] docker-compose.yml: `db` (postgres:17-alpine + named volume) — `web` runs via pnpm dev until containerized
-- [ ] Drizzle init: schema from `docs/strategy-v1.md` data model (clients, engagements, hours_entries, invoices, invoice_lines, costs)
-- [ ] First migration runs clean; drizzle-kit studio opens against real tables
-- [ ] GitHub Actions CI gate: eslint → typecheck → vitest → build on every push. Nothing merges red
+- [x] Scaffold TanStack Start (TypeScript, SSR + server functions), pnpm
+- [x] docker-compose.yml: `db` (postgres:17-alpine + named volume) — `web` runs via pnpm dev until containerized
+- [x] Drizzle init: schema from `docs/strategy-v1.md` data model (clients, engagements, hours_entries, invoices, invoice_lines, costs)
+- [x] First migration runs clean; drizzle-kit studio opens against real tables
+- [x] GitHub Actions CI gate: eslint → typecheck → vitest → build on every push. Nothing merges red
 
 ## Week 1 — domain before UI
 

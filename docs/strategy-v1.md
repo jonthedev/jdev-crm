@@ -1,7 +1,7 @@
 # JDev CRM — strategy (v1)
 
 **Updated:** 2026-12-18 (rev 3 — final: TypeScript-first v1 with PostgreSQL + Docker from day 1; Go billing/PDF microservice extraction at v1.5. Rev 2's day-1 Go plan reverted after review — see decisions table)
-**Status:** build starts Monday 21 Dec — two dedicated weeks
+**Status:** build underway — relaxed timeline (owner decision, 2026-12-24); the essential-cutline ordering still governs
 **Purpose:** run JDev Online's business from one place — clients, engagements, hours, invoices, costs, printable invoices. Second purpose: a real production app proving the B2B/technical story. Third: the hub that makes a multi-client portfolio manageable.
 
 Strategy first, generation second — same doctrine as everything else.
@@ -70,18 +70,22 @@ Pull rule unchanged: backlog items get built when pulled by pain, in priority or
 clients       (id, name, status, rate_tier, max_days_per_week, vat_id, currency, notes)
 engagements   (id, client_id FK, retainer_amount NUMERIC, covered_hours_mo INT,
                overflow_rate_low NUMERIC, overflow_rate_high NUMERIC, currency,
-               active BOOL, started_at DATE)
-hours_entries (id, engagement_id FK, date, hours NUMERIC,
-               kind TEXT CHECK (kind IN ('retainer','overflow','gift')),
-               billable BOOL, note)
-invoices      (id, client_id FK, month, invoice_number TEXT NULL,
-               status TEXT CHECK (status IN ('draft','sent','paid')), currency TEXT,
-               vat_rate NUMERIC NOT NULL DEFAULT 21.00,
+               active BOOL, started_at DATE, ended_at DATE)
+hours_entries (id, engagement_id FK, date, hours NUMERIC CHECK (hours > 0),
+               kind TEXT CHECK (kind IN ('billable','gift')), note)
+invoices      (id, client_id FK, billing_period DATE CHECK (first of month),
+               invoice_number TEXT NULL UNIQUE, status TEXT CHECK (status IN ('draft','sent','paid')),
+               issued_at DATE NULL, paid_at DATE NULL,
+               kind TEXT CHECK (kind IN ('invoice','credit')), corrects_invoice_id FK NULL,
+               currency TEXT, vat_rate NUMERIC NOT NULL DEFAULT 21.00,
                total_ex_vat NUMERIC, vat NUMERIC, total NUMERIC)
-invoice_lines (id, invoice_id FK, kind TEXT, hours NUMERIC, rate NUMERIC, amount NUMERIC)
+invoice_lines (id, invoice_id FK, kind TEXT CHECK (kind IN ('retainer','overflow','reimbursable_cost')),
+               hours NUMERIC NULL, rate NUMERIC NULL, amount NUMERIC)
 costs         (id, date, description, category TEXT, amount_ex_vat NUMERIC, vat NUMERIC,
                client_id FK NULL, reimbursable BOOL, receipt_ref)
 ```
+
+The authoritative constraint layer — enums, CHECKs, FK graph, the partial unique index, the delete-guard trigger — is `drizzle/0000_dark_calypso.sql`; this sketch stays at shape level (ADR-012/013/014).
 
 Money is NUMERIC — never float. The `kind` fields matter: retainer-covered, billed overflow, and labeled gifts are different things and the books say so. `costs.client_id` + `reimbursable` is the reimbursement math: client-tied costs surface as invoice lines; unlinked costs are business expenses feeding the tax picture — and, from phase 2, the AI-homelab hardware record.
 
