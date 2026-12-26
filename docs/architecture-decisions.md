@@ -1,6 +1,6 @@
 # Architecture decisions — jdev-crm
 
-**Updated:** 2026-12-24 · **Status:** all accepted
+**Updated:** 2026-12-26 · **Status:** all accepted
 **How to read:** each decision records the context, the alternative it beat, and the consequence. New stack decisions get a new numbered entry; a decision can only be changed by writing a new entry that supersedes it. The README Stack section is the summary view of this document.
 
 ## How the pieces work together
@@ -156,6 +156,29 @@ The CI gate and the database never change shape as the app grows. The Go service
 **Decision:** the cap lives on `clients.max_days_per_week`, enforced against the client's total weekly hours across all their engagements. `clients.rate_tier` (`relationship` | `market`) is display/filter only — all math reads engagement figures, per the AGENTS.md rule that rates live on the engagement, not the client's mood.
 
 **Consequence:** resolves the conflict in favor of the strategy sketch; v1's one-engagement-per-client reality satisfies AGENTS.md's wording either way. If per-engagement caps ever become real, they are an expand-safe addition. The AGENTS.md day-cap line was reconciled to this wording on 2026-12-24 with explicit owner approval — policy files are never silently rewritten.
+
+## ADR-015 — AI integration constraints: text-only, zero-PII, provider-agnostic (design deferred)
+
+**Context (2026-12-26):** the strategy backlog holds AI integration as "deliberately undesigned until pulled." A review of the risks — vendors absorbing business data for training, GDPR cross-border transfers to non-EEA processors (an external LLM API, e.g. Z.ai — terms unverified), client NDAs, and LLM non-determinism against Belastingdienst audit strictness — produced boundary rules worth recording now, while the design itself stays deferred per the pull rule.
+
+**Decision:** when AI integration is pulled, any design must pass four constraints:
+
+1. **Deterministic-only money.** All arithmetic, VAT logic, and tax aggregation stay in tested TypeScript/SQL (ADR-004/006/010). LLMs get unstructured text only — descriptions, summaries, drafts.
+2. **Zero-PII prompting.** Client identifiers (legal name, contact, email, KVK/VAT, IBAN, rates) are stripped before any API call; metadata merges back locally at render time.
+3. **Explicit opt-out.** NDA-sensitive engagements can exclude AI processing entirely. The opt-out flag lands as an additive migration together with the integration — never before (pull rule; no schema for absent features).
+4. **Provider-agnostic.** Vendor terms (training exclusions, processing location, DPAs) are verify-at-pull-time facts, never load-bearing assumptions; the text layer stays thin and swappable.
+
+**Consequence:** the pull rule holds — no schema, no prompts, no provider commitments today. When pulled, the design starts from these four rules instead of a blank page. Cost: none until then.
+
+## ADR-016 — Client country drives the VAT regime; invoices snapshot the regime
+
+**Context (2026-12-26):** the schema could not derive BTW treatment: `clients` had no country, and `vat_id` cannot distinguish an NL client from an EU B2B one (both carry VAT IDs). The print template must state "BTW verlegd" only for EU reverse-charge (ADR-009) — a bare `vat_rate = 0.00` loses the why, and deriving the statement at print time from live client data would let historical invoices shift when a client's classification changes. The target market spans NL, EU, UK, and US; post-Brexit the UK sits with the US in the non-EU export bucket. Dutch invoices additionally require the buyer's name and address, which the client model lacked.
+
+**Alternatives rejected:** regime as print-time derivation — breaks snapshot immutability; regime as a client attribute without country — underivable from the data the books actually hold.
+
+**Decision:** add `clients.country` (ISO 3166-1 alpha-2, free — any country; target market NL/EU/UK/US) and `clients.address` (print requirement). At invoice generation, derive the regime from country + VAT ID validity — `nl_21` (NL), `eu_reverse_charge` (EU B2B), `non_eu_zero` (rest, including UK/US) — and snapshot it onto `invoices.vat_regime` alongside `vat_rate`. Exact place-of-supply edge rules are confirmed with the accountant before the first non-NL invoice (kickoff open question, unchanged).
+
+**Consequence:** the print template renders the correct statement from each invoice's own snapshot — history never shifts when a client moves or changes classification — and the billing engine's BTW function takes regime as a table-driven input. Lands as forward migration 0001 (pure additive: two columns + one enum, no regeneration) at the start of the billing-engine stage. Cost: one enum, two columns, one derivation rule to table-test.
 
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
