@@ -180,6 +180,16 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** the print template renders the correct statement from each invoice's own snapshot — history never shifts when a client moves or changes classification — and the billing engine's BTW function takes regime as a table-driven input. Lands as forward migration 0001 (pure additive: two columns + one enum, no regeneration) at the start of the billing-engine stage. Cost: one enum, two columns, one derivation rule to table-test.
 
+## ADR-017 — One overflow rate per engagement; term resets are new engagements
+
+**Context (2026-12-26):** the strategy sketch stored `overflow_rate_low`/`overflow_rate_high`, but no document ever defined a selection rule (the long-open "Q8"). The 2027 arrangement plan (private books, deliberately not in this repo) settles why: meerwerk is priced at a single rate chosen at signing — the two columns modeled the negotiating band as if it were two operational rates. Contract-market practice matches: clients price one hourly rate through their procurement systems.
+
+**Alternatives rejected:** two columns holding equal values (one fact stored twice — drift bait); keeping two columns for a hypothetical future two-tier client (pull rule: expand-safe to add the day one is real).
+
+**Decision:** engagements carry a single `overflow_rate`. A term reset during a relationship (rate change, contract amendment) becomes a new engagement record bounded by `started_at`/`ended_at` — each engagement is an immutable set of terms; there is no rate history to track. Retainer-less pay-as-you-go engagements were already supported (NULL retainer and covered hours): the legacy retainer client and the future market client are one model with different data. Fixed-fee milestone billing stays unmodeled until a client chooses it — backlog candidate.
+
+**Consequence:** the billing engine prices overflow as hours × rate — no tier logic exists to design or test. The engine gains a parameterized warning: an engagement's effective hourly rate below the statutory ZZP presumption threshold (Wet DBA; 2027 value €38/hr — rules-as-data, yearly, accountant-verified) flags the arrangement. The schema change lands in the billing-engine stage's regeneration of migration 0000.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
