@@ -5,6 +5,7 @@ CREATE TYPE "public"."invoice_kind" AS ENUM('invoice', 'credit');--> statement-b
 CREATE TYPE "public"."invoice_line_kind" AS ENUM('retainer', 'overflow', 'reimbursable_cost');--> statement-breakpoint
 CREATE TYPE "public"."invoice_status" AS ENUM('draft', 'sent', 'paid');--> statement-breakpoint
 CREATE TYPE "public"."rate_tier" AS ENUM('relationship', 'market');--> statement-breakpoint
+CREATE TYPE "public"."vat_regime" AS ENUM('nl_21', 'eu_reverse_charge', 'non_eu_zero');--> statement-breakpoint
 CREATE TABLE "clients" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
@@ -12,6 +13,8 @@ CREATE TABLE "clients" (
 	"rate_tier" "rate_tier" NOT NULL,
 	"max_days_per_week" integer NOT NULL,
 	"vat_id" text,
+	"country" text NOT NULL,
+	"address" text NOT NULL,
 	"currency" text NOT NULL,
 	"notes" text
 );
@@ -33,8 +36,7 @@ CREATE TABLE "engagements" (
 	"client_id" integer NOT NULL,
 	"retainer_amount" numeric(12, 2),
 	"covered_hours_mo" integer,
-	"overflow_rate_low" numeric(12, 2) NOT NULL,
-	"overflow_rate_high" numeric(12, 2) NOT NULL,
+	"overflow_rate" numeric(12, 2) NOT NULL,
 	"currency" text NOT NULL,
 	"active" boolean DEFAULT true NOT NULL,
 	"started_at" date NOT NULL,
@@ -73,6 +75,7 @@ CREATE TABLE "invoices" (
 	"corrects_invoice_id" integer,
 	"currency" text NOT NULL,
 	"vat_rate" numeric(5, 2) DEFAULT '21.00' NOT NULL,
+	"vat_regime" "vat_regime" NOT NULL,
 	"total_ex_vat" numeric(12, 2),
 	"vat" numeric(12, 2),
 	"total" numeric(12, 2),
@@ -98,6 +101,8 @@ CREATE UNIQUE INDEX "invoices_client_period_sent_unique" ON "invoices" USING btr
 -- drafts remain deletable. Syntax per PG 17 docs: CREATE TRIGGER ... EXECUTE FUNCTION
 -- (https://www.postgresql.org/docs/17/sql-createtrigger.html), RAISE EXCEPTION
 -- (https://www.postgresql.org/docs/17/plpgsql-control-structures.html).
+-- Re-appended verbatim from 0000_dark_calypso.sql at the billing-engine schema regen
+-- (ADR-016/017 columns; single overflow_rate) — 2026-12-26.
 CREATE FUNCTION prevent_sent_invoice_delete() RETURNS trigger AS $$
 BEGIN
   IF OLD.status IN ('sent', 'paid') THEN

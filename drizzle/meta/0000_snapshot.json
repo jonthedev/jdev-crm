@@ -1,5 +1,5 @@
 {
-  "id": "7b32e70e-78df-4912-9482-22cfac6515f6",
+  "id": "dfbb1bef-e283-4c72-a06f-800c7b8b08a1",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -45,6 +45,18 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "currency": {
           "name": "currency",
@@ -178,14 +190,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "overflow_rate_low": {
-          "name": "overflow_rate_low",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "overflow_rate_high": {
-          "name": "overflow_rate_high",
+        "overflow_rate": {
+          "name": "overflow_rate",
           "type": "numeric(12, 2)",
           "primaryKey": false,
           "notNull": true
@@ -451,6 +457,13 @@
           "notNull": true,
           "default": "'21.00'"
         },
+        "vat_regime": {
+          "name": "vat_regime",
+          "type": "vat_regime",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
         "total_ex_vat": {
           "name": "total_ex_vat",
           "type": "numeric(12, 2)",
@@ -611,6 +624,15 @@
       "values": [
         "relationship",
         "market"
+      ]
+    },
+    "public.vat_regime": {
+      "name": "vat_regime",
+      "schema": "public",
+      "values": [
+        "nl_21",
+        "eu_reverse_charge",
+        "non_eu_zero"
       ]
     }
   },

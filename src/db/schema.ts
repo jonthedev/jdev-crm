@@ -48,6 +48,12 @@ export const invoiceLineKindEnum = pgEnum('invoice_line_kind', [
   'reimbursable_cost',
 ])
 
+export const vatRegimeEnum = pgEnum('vat_regime', [
+  'nl_21',
+  'eu_reverse_charge',
+  'non_eu_zero',
+])
+
 export const costCategoryEnum = pgEnum('cost_category', [
   'tooling',
   'hosting',
@@ -66,6 +72,10 @@ export const clients = pgTable('clients', {
   maxDaysPerWeek: integer('max_days_per_week').notNull(),
   /** EU B2B reverse-charge clients only (ADR-009) — printed on their invoices. */
   vatId: text('vat_id'),
+  /** ISO 3166-1 alpha-2 — drives the VAT regime derivation at generation time (ADR-016). */
+  country: text('country').notNull(),
+  /** Dutch invoices must state the buyer's name and address (ADR-016). PROVISIONAL shape — revisit at the print stage. */
+  address: text('address').notNull(),
   currency: text('currency').notNull(),
   notes: text('notes'),
 })
@@ -79,15 +89,8 @@ export const engagements = pgTable('engagements', {
   retainerAmount: numeric('retainer_amount', { precision: 12, scale: 2 }),
   /** Hours the retainer covers each month; NULL without a retainer. */
   coveredHoursMo: integer('covered_hours_mo'),
-  /** Overflow bills at one of these two rates. Which applies when is UNDECIDED — both exist, no rule implied. */
-  overflowRateLow: numeric('overflow_rate_low', {
-    precision: 12,
-    scale: 2,
-  }).notNull(),
-  overflowRateHigh: numeric('overflow_rate_high', {
-    precision: 12,
-    scale: 2,
-  }).notNull(),
+  /** Overflow is priced at the single rate chosen at signing — no tier logic exists (ADR-017, Q8 closed). */
+  overflowRate: numeric('overflow_rate', { precision: 12, scale: 2 }).notNull(),
   currency: text('currency').notNull(),
   active: boolean('active').notNull().default(true),
   startedAt: date('started_at').notNull(),
@@ -135,6 +138,8 @@ export const invoices = pgTable(
     vatRate: numeric('vat_rate', { precision: 5, scale: 2 })
       .notNull()
       .default('21.00'),
+    /** BTW treatment snapshotted at generation — history never shifts with client changes (ADR-016). */
+    vatRegime: vatRegimeEnum('vat_regime').notNull(),
     /** Drafts carry no totals until generated; totals freeze when the invoice is sent. */
     totalExVat: numeric('total_ex_vat', { precision: 12, scale: 2 }),
     vat: numeric('vat', { precision: 12, scale: 2 }),
