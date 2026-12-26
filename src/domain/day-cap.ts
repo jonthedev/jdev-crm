@@ -55,7 +55,10 @@ export function checkDayCap(week: DayWork[], cap: number): DayCapResult {
       throw new Error(`invalid work date: ${JSON.stringify(day.date)}`)
     }
     if (parseMoney(day.hours) <= 0) {
-      continue
+      // Consistent with hours.ts: invalid data throws, never skips (architect stage-2 review).
+      throw new Error(
+        `hours must be positive on ${day.date}: ${JSON.stringify(day.hours)}`,
+      )
     }
     const monday = mondayOf(day.date)
     if (weekStart === null) {

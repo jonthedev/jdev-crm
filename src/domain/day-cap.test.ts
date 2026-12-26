@@ -41,7 +41,6 @@ describe('checkDayCap — ADR-014: client-level, Mon–Sun, across engagements',
       4,
     ],
     [[], 3, 'ok', 0],
-    [[{ date: MON, hours: '0.00' }], 0, 'ok', 0], // a zero-hour day is not a client-day
     [[{ date: MON, hours: '9.50' }], 0, 'reject', 1],
   ])(
     'week %j with cap %d → %s (%d client-days)',
@@ -72,6 +71,15 @@ describe('checkDayCap — ADR-014: client-level, Mon–Sun, across engagements',
     const entry = { date: '2027-01-11', hours: '2.00' } // the NEXT Monday
     expect(() => checkDayCap([{ date: MON, hours: '2.00' }, entry], 3)).toThrow(
       /multiple weeks/,
+    )
+  })
+
+  it('rejects non-positive hours — invalid data throws, never skips (stage-2 review fold-in)', () => {
+    expect(() => checkDayCap([{ date: MON, hours: '0.00' }], 3)).toThrow(
+      /must be positive/,
+    )
+    expect(() => checkDayCap([{ date: MON, hours: '-2.00' }], 3)).toThrow(
+      /must be positive/,
     )
   })
 
