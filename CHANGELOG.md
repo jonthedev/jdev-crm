@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Project documentation: `AGENTS.md` (rules for AI coding agents), `docs/strategy-v1.md` (scope, stack decisions, data model, 14-day plan), `docs/kickoff.md` (prep checklist, Docker strategy, skills shortlist), `README.md`, `CHANGELOG.md`
 - Postgres database service via Docker Compose: `postgres:17-alpine` on a named volume with a healthcheck, bound to host `127.0.0.1:5433` — 5432 stays free for the machine-wide Homebrew postgres. Secrets and config come from a gitignored `.env` (see `.env.example`, placeholders only — never real credentials); the compose file hardcodes no values and refuses to start if any Postgres variable is unset
-- Drizzle schema and the first migration for the six tables of the books — clients, engagements, hours_entries, invoices, invoice_lines, costs — NUMERIC money columns, intent-only hour kinds and the invoice lifecycle per ADR-012/013/014, and the partial unique index that keeps one sent invoice per client per billing period; wired as `pnpm db:generate` and `pnpm db:migrate`
+- Drizzle schema and the first migration for the six tables of the books — clients, engagements, hours_entries, invoices, invoice_lines, costs — NUMERIC money columns, intent-only hour kinds and the invoice lifecycle per ADR-012/013/014, the partial unique index that keeps one sent invoice per client per billing period, a delete guard on sent/paid invoices, and CHECK constraints for credit references, billing-period normalization, and totals; wired as `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:studio`
 
 ### Changed
 

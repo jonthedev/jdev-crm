@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
   date,
   integer,
   numeric,
@@ -42,7 +43,9 @@ export const invoiceStatusEnum = pgEnum('invoice_status', [
 export const invoiceLineKindEnum = pgEnum('invoice_line_kind', [
   'retainer',
   'overflow',
-  'cost',
+  // Named per GLOSSARY — the value itself states the guardrail: only costs with
+  // reimbursable = true may become invoice lines (architect review, stage C).
+  'reimbursable_cost',
 ])
 
 export const costCategoryEnum = pgEnum('cost_category', [
@@ -91,17 +94,21 @@ export const engagements = pgTable('engagements', {
   endedAt: date('ended_at'),
 })
 
-export const hoursEntries = pgTable('hours_entries', {
-  id: serial('id').primaryKey(),
-  engagementId: integer('engagement_id')
-    .notNull()
-    .references(() => engagements.id, { onDelete: 'restrict' }),
-  date: date('date').notNull(),
-  hours: numeric('hours', { precision: 6, scale: 2 }).notNull(),
-  /** Intent only — retainer-vs-overflow is computed, never stored (ADR-012). */
-  kind: hoursKindEnum('kind').notNull(),
-  note: text('note'),
-})
+export const hoursEntries = pgTable(
+  'hours_entries',
+  {
+    id: serial('id').primaryKey(),
+    engagementId: integer('engagement_id')
+      .notNull()
+      .references(() => engagements.id, { onDelete: 'restrict' }),
+    date: date('date').notNull(),
+    hours: numeric('hours', { precision: 6, scale: 2 }).notNull(),
+    /** Intent only — retainer-vs-overflow is computed, never stored (ADR-012). */
+    kind: hoursKindEnum('kind').notNull(),
+    note: text('note'),
+  },
+  (table) => [check('hours_entries_positive', sql`(${table.hours} > 0)`)],
+)
 
 export const invoices = pgTable(
   'invoices',
@@ -138,21 +145,43 @@ export const invoices = pgTable(
     uniqueIndex('invoices_client_period_sent_unique')
       .on(table.clientId, table.billingPeriod)
       .where(sql`kind = 'invoice' and status in ('sent', 'paid')`),
+    // Biconditional: a credit must reference its original; a plain invoice must not (ADR-009/013).
+    check(
+      'invoices_credit_matches_reference',
+      sql`((kind = 'credit') = (corrects_invoice_id is not null))`,
+    ),
+    // The double-billing guard keys on billing_period — normalize it to the first of the month (ADR-013).
+    check(
+      'invoices_billing_period_first_of_month',
+      sql`(billing_period = (date_trunc('month', billing_period))::date)`,
+    ),
+    // Totals must agree with their parts whenever they exist; NULL components (drafts) pass.
+    check('invoices_total_consistent', sql`(total = total_ex_vat + vat)`),
   ],
 )
 
-export const invoiceLines = pgTable('invoice_lines', {
-  id: serial('id').primaryKey(),
-  invoiceId: integer('invoice_id')
-    .notNull()
-    .references(() => invoices.id, { onDelete: 'cascade' }),
-  /** Snapshot of the computed classification at generation time (ADR-012). */
-  kind: invoiceLineKindEnum('kind').notNull(),
-  /** Retainer lines bill flat — hours and rate are NULL; overflow lines carry both. */
-  hours: numeric('hours', { precision: 6, scale: 2 }),
-  rate: numeric('rate', { precision: 12, scale: 2 }),
-  amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
-})
+export const invoiceLines = pgTable(
+  'invoice_lines',
+  {
+    id: serial('id').primaryKey(),
+    invoiceId: integer('invoice_id')
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    /** Snapshot of the computed classification at generation time (ADR-012). */
+    kind: invoiceLineKindEnum('kind').notNull(),
+    /** Retainer lines bill flat — hours and rate are NULL; overflow lines carry both. */
+    hours: numeric('hours', { precision: 6, scale: 2 }),
+    rate: numeric('rate', { precision: 12, scale: 2 }),
+    amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+  },
+  () => [
+    // Overflow lines must carry the hours and rate they were billed at.
+    check(
+      'invoice_lines_overflow_carries_hours_and_rate',
+      sql`((kind <> 'overflow') or ((hours is not null) and (rate is not null)))`,
+    ),
+  ],
+)
 
 export const costs = pgTable('costs', {
   id: serial('id').primaryKey(),

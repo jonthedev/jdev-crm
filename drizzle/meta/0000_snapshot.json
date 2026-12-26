@@ -1,5 +1,5 @@
 {
-  "id": "c3390a20-c8af-41bb-b89e-d7049d6fceea",
+  "id": "7b32e70e-78df-4912-9482-22cfac6515f6",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -134,8 +134,12 @@
           "name": "costs_client_id_clients_id_fk",
           "tableFrom": "costs",
           "tableTo": "clients",
-          "columnsFrom": ["client_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -218,8 +222,12 @@
           "name": "engagements_client_id_clients_id_fk",
           "tableFrom": "engagements",
           "tableTo": "clients",
-          "columnsFrom": ["client_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -278,8 +286,12 @@
           "name": "hours_entries_engagement_id_engagements_id_fk",
           "tableFrom": "hours_entries",
           "tableTo": "engagements",
-          "columnsFrom": ["engagement_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "engagement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -287,7 +299,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "hours_entries_positive": {
+          "name": "hours_entries_positive",
+          "value": "(\"hours_entries\".\"hours\" > 0)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.invoice_lines": {
@@ -338,8 +355,12 @@
           "name": "invoice_lines_invoice_id_invoices_id_fk",
           "tableFrom": "invoice_lines",
           "tableTo": "invoices",
-          "columnsFrom": ["invoice_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "invoice_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -347,7 +368,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "invoice_lines_overflow_carries_hours_and_rate": {
+          "name": "invoice_lines_overflow_carries_hours_and_rate",
+          "value": "((kind <> 'overflow') or ((hours is not null) and (rate is not null)))"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.invoices": {
@@ -473,8 +499,12 @@
           "name": "invoices_client_id_clients_id_fk",
           "tableFrom": "invoices",
           "tableTo": "clients",
-          "columnsFrom": ["client_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -482,8 +512,12 @@
           "name": "invoices_corrects_invoice_id_invoices_id_fk",
           "tableFrom": "invoices",
           "tableTo": "invoices",
-          "columnsFrom": ["corrects_invoice_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "corrects_invoice_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -493,11 +527,26 @@
         "invoices_invoice_number_unique": {
           "name": "invoices_invoice_number_unique",
           "nullsNotDistinct": false,
-          "columns": ["invoice_number"]
+          "columns": [
+            "invoice_number"
+          ]
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "invoices_credit_matches_reference": {
+          "name": "invoices_credit_matches_reference",
+          "value": "((kind = 'credit') = (corrects_invoice_id is not null))"
+        },
+        "invoices_billing_period_first_of_month": {
+          "name": "invoices_billing_period_first_of_month",
+          "value": "(billing_period = (date_trunc('month', billing_period))::date)"
+        },
+        "invoices_total_consistent": {
+          "name": "invoices_total_consistent",
+          "value": "(total = total_ex_vat + vat)"
+        }
+      },
       "isRLSEnabled": false
     }
   },
@@ -505,37 +554,64 @@
     "public.client_status": {
       "name": "client_status",
       "schema": "public",
-      "values": ["active", "inactive", "prospect"]
+      "values": [
+        "active",
+        "inactive",
+        "prospect"
+      ]
     },
     "public.cost_category": {
       "name": "cost_category",
       "schema": "public",
-      "values": ["tooling", "hosting", "hardware/homelab", "education", "other"]
+      "values": [
+        "tooling",
+        "hosting",
+        "hardware/homelab",
+        "education",
+        "other"
+      ]
     },
     "public.hours_kind": {
       "name": "hours_kind",
       "schema": "public",
-      "values": ["billable", "gift"]
+      "values": [
+        "billable",
+        "gift"
+      ]
     },
     "public.invoice_kind": {
       "name": "invoice_kind",
       "schema": "public",
-      "values": ["invoice", "credit"]
+      "values": [
+        "invoice",
+        "credit"
+      ]
     },
     "public.invoice_line_kind": {
       "name": "invoice_line_kind",
       "schema": "public",
-      "values": ["retainer", "overflow", "cost"]
+      "values": [
+        "retainer",
+        "overflow",
+        "reimbursable_cost"
+      ]
     },
     "public.invoice_status": {
       "name": "invoice_status",
       "schema": "public",
-      "values": ["draft", "sent", "paid"]
+      "values": [
+        "draft",
+        "sent",
+        "paid"
+      ]
     },
     "public.rate_tier": {
       "name": "rate_tier",
       "schema": "public",
-      "values": ["relationship", "market"]
+      "values": [
+        "relationship",
+        "market"
+      ]
     }
   },
   "schemas": {},
