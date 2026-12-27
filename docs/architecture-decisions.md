@@ -190,6 +190,14 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** the billing engine prices overflow as hours × rate — no tier logic exists to design or test. The engine gains a parameterized warning: an engagement's effective hourly rate below the statutory ZZP presumption threshold (Wet DBA; 2027 value €38/hr — rules-as-data, yearly, accountant-verified) flags the arrangement. The schema change lands in the billing-engine stage's regeneration of migration 0000.
 
+## ADR-018 — A reimbursable cost bills at most once, ever
+
+**Context (2026-12-26):** ADR-007 promises client-tied reimbursable costs surface as invoice lines, but the frozen schema had no link between a cost and the line that billed it — the same cost could appear on two invoices (ADR-013's index guards one-invoice-per-period, not one-line-per-cost). Surfaced while designing `createInvoiceDraftFn`; landed as additive migration 0001 on the empty dev DB, disclosed for retro-approval.
+
+**Decision:** `invoice_lines.cost_id` (FK RESTRICT — a billed cost cannot be deleted) + a partial unique index `WHERE cost_id IS NOT NULL`: one invoice line per cost across all time. Credit lines carry `cost_id` NULL — the original line holds the link; a credit references the invoice, not the cost. A reversed-then-rebilled cost is a new cost record, never line reuse.
+
+**Consequence:** double-billing a reimbursement is structurally impossible — the database enforces it, not discipline. Cost: the re-bill edge requires a new cost record; accepted, the invariant errs safe.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)

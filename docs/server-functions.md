@@ -85,19 +85,27 @@ Error cases: `validation`; `conflict` on delete when hours entries exist.
 | `deleteHoursEntryFn` | POST   | `idOnlyDeleteSchema`     | deleted `{ id }`   | `deleteHoursEntry` |
 
 ```ts
+
+```
+
 const hoursEntryCreateSchema = z.object({
-  engagementId: z.number().int(),
-  date: isoDateSchema,
-  hours: moneySchema, // DB CHECK: must be > 0
-  kind: z.enum(['billable', 'gift']), // intent only — ADR-012
-  note: z.string().nullish(),
+engagementId: z.number().int(),
+date: isoDateSchema,
+hours: moneySchema, // DB CHECK: must be > 0
+kind: z.enum(['billable', 'gift']), // intent only — ADR-012
+note: z.string().nullish(),
 })
 const hoursListSchema = z.object({
-  engagementId: z.number().int(),
-  year: z.number().int(),
-  month: z.number().int().min(1).max(12),
+engagementId: z.number().int(),
+year: z.number().int(),
+month: z.number().int().min(1).max(12),
 })
-```
+
+````
+
+Correction convention (v1, intentional): entries are fixed by delete +
+re-create — no update function. An update lands when editing hurts (pull rule);
+confirmed at the Stage 4 review.
 
 ## Entity: costs (`src/functions/costs.ts`)
 
@@ -126,7 +134,7 @@ const costCreateSchema = z.object({
   reimbursable: z.boolean(),
   receiptRef: z.string().nullish(),
 })
-```
+````
 
 Error cases: `conflict` on delete of a cost already on an invoice line
 (partial unique index — no double billing, ADR-007).
@@ -161,6 +169,10 @@ Behavior notes:
   re-check. Gapless, unique, `YYYY-NNN` (ADR-009). Sent invoices are immutable
   (trigger + domain); corrections are credit invoices — not buildable via these
   functions yet (backlog).
+- Credit lines carry `cost_id` NULL — the original line holds the link; a
+  credit references the invoice, not the cost (ADR-018).
+- A reversed-then-rebilled cost is a NEW cost record, never line reuse
+  (ADR-018).
 - Error cases: `not_found`, `domain` ("already sent", "nothing to invoice",
   "engagement does not belong to this client"), `conflict` (unique).
 
