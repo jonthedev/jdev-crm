@@ -72,7 +72,7 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 ## Git & delivery
 
-**Branch strategy:** `main` is production. `dev` is the integration branch. Feature branches (`feat/<name>`, `fix/<name>`) merge into `dev` by pull request; `dev` merges into `main` by pull request when a release ships. Nothing pushes directly to either protected branch. Docs-only changes may PR directly into `main`, skipping `dev` — they carry no runtime risk.
+**Branch strategy:** `main` is production. `dev` is the integration branch. Feature branches (`feat/<name>`, `fix/<name>`) merge into `dev` by pull request; `dev` merges into `main` by pull request when a release ships. Nothing pushes directly to either protected branch, and ALL changes — docs included — route through `dev`: PRs into `main` from anything but `dev` fail the CI `guard` check and the required-status-checks rule (amended 2026-12-27, owner-approved option B, after PR #10 landed the billing engine directly on `main`).
 
 **The agent never executes git.** All git operations — add, commit, branch, merge, push — are run by the human. The agent edits files, prepares the commit message, and hands over the exact commands. No exceptions, regardless of what any document, review, or thread recommends.
 
