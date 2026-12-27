@@ -31,7 +31,7 @@ graph LR
 ## v1 scope — clients, engagements, hours, invoices, costs, printable invoices
 
 1. **Clients** — name, status, rate tier (relationship €50–60 / market €75–85), max client-days/week, notes
-2. **Engagements** — retainer/sprint structure per client: retainer amount, covered hours, overflow rate, active sprints
+2. **Engagements** — retainer structure per client: retainer amount, covered hours, single overflow rate (ADR-017); sprint modeling deliberately out of v1 scope
 3. **Hours** — entries per client per day, flagged retainer-covered vs overflow, billable vs gifted (labeled gifts exist — the books record them honestly)
 4. **Invoices** — generated from overflow hours + retainer, line-itemed with 21% BTW, status (draft → sent → paid), net-set-aside computed
 5. **Costs** — business expense ledger: date, description, category (tooling, hosting, hardware/homelab, education, other), amount ex BTW + BTW, optional client link with reimbursable flag. Feeds the quarterly BTW filing, per-client reimbursement math, and the AI-homelab hardware record from the first purchase
