@@ -16,6 +16,20 @@ on:
   pull_request:
 
 jobs:
+  # ADR-011 wall: feature branches merge into dev; main receives dev via
+  # release PRs. A wrong-base PR fails visibly instead of landing on main.
+  guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: PRs into main must come from dev
+        run: |
+          echo "head: ${{ github.head_ref }} → base: ${{ github.base_ref }}"
+          if [ "${{ github.base_ref }}" = "main" ] && [ "${{ github.head_ref }}" != "dev" ]; then
+            echo "::error::Feature branches merge into dev first (AGENTS.md branch strategy) — main receives dev via release PRs"
+            exit 1
+          fi
+
   gate:
     runs-on: ubuntu-latest
     steps:
