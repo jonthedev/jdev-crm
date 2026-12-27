@@ -131,7 +131,7 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** unauthorized publication becomes impossible — a push to protected `main` is rejected by GitHub regardless of what the agent attempts. Cost: every delivery is a branch + PR + merge (~30 seconds), and renders, docker builds, and git operations are all run by the human. Accepted deliberately.
 
-**Enforcement (GitHub settings):** branch protection on `main`: require pull request before merging, no force-push. Applied when the repo settings are configured.
+**Enforcement (GitHub settings, live as of 2026-12-27):** rulesets on `main` and `dev` — pull request required before merging; required status checks: `gate` on all PRs, and `guard` on PRs into `main` (fails any PR not coming from `dev` — enforced after PR #10 landed the billing engine directly on `main`). Force-pushes blocked on both. The merge-method convention (squash single-commit PRs, merge-commit multi-stage branches) and branch hygiene (auto-delete head branches, `git fetch --prune`, never delete `main`/`dev`) live in AGENTS.md, Git & delivery.
 
 ## ADR-012 — Hours classification is computed, never stored
 

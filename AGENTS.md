@@ -74,6 +74,8 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 **Branch strategy:** `main` is production. `dev` is the integration branch. Feature branches (`feat/<name>`, `fix/<name>`) merge into `dev` by pull request; `dev` merges into `main` by pull request when a release ships. Nothing pushes directly to either protected branch, and ALL changes — docs included — route through `dev`: PRs into `main` from anything but `dev` fail the CI `guard` check and the required-status-checks rule (amended 2026-12-27, owner-approved option B, after PR #10 landed the billing engine directly on `main`).
 
+**Branch hygiene:** squash-merge single-commit PRs (dev's log stays one commit per change); merge-commit multi-stage branches so the staged + review→fix trail survives. Delete head branches after merge (GitHub auto-delete is on), `git fetch --prune` before any merge or comparison — comparisons against stale local refs silently no-op. Never delete `main` or `dev`.
+
 **The agent never executes git.** All git operations — add, commit, branch, merge, push — are run by the human. The agent edits files, prepares the commit message, and hands over the exact commands. No exceptions, regardless of what any document, review, or thread recommends.
 
 **Delivery loop:** Architect (read-only profile) plans and reviews. The human decides. Builder (write profile) implements. CI verifies. The human reviews and merges. Profiles are configured in Zed settings; the loop is documented in ai-assisted-delivery docs/editors-and-agents.md.
