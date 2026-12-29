@@ -55,6 +55,7 @@ pnpm test          # vitest
 pnpm build         # production build (also the CI gate's last step)
 pnpm db:generate   # regenerate SQL from src/db/schema.ts
 pnpm db:studio     # browse the database at local.drizzle.studio
+pnpm db:reset     # drop all data + replay migrations (test data only, confirms first)
 ```
 
 ### Smoke — real database, never in CI (CI has none, by design)
@@ -64,18 +65,20 @@ node --experimental-strip-types --env-file=.env scripts/smoke-crud.ts
 ```
 
 16 checks: CRUD round-trips, draft assembly, gapless number minting,
-double-send refusal. Leaves a sent invoice behind — reset afterwards for
-clean books.
+double-send refusal. Leaves a sent invoice behind — run `pnpm db:reset`
+afterwards for clean books.
 
-### Resetting the local database (empty DB only — destructive)
+### Resetting the local database (test data only — destructive)
 
 ```sh
-docker compose exec db psql -U jdev -d jdev_crm -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
-docker compose exec db psql -U jdev -d jdev_crm -c 'DROP SCHEMA IF EXISTS drizzle CASCADE;'
-pnpm db:migrate
+pnpm db:reset
 ```
 
-**Never run against real data — the books live in the compose volume (AGENTS.md).**
+Confirmation-guarded (`scripts/reset-db.sh`): type `reset` to proceed, then it
+drops both schemas and replays the migrations — the same commands as before,
+behind one entry point. Use freely while the database holds test data. Once
+real books exist it must never run — sent invoice numbers are gap-free and
+permanent (ADR-009, `docs/backup-restore.md`).
 
 ---
 

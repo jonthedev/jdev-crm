@@ -21,6 +21,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:reset": "bash scripts/reset-db.sh",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
