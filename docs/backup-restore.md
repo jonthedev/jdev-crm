@@ -15,20 +15,28 @@ user `jdev`, named volume. The book tables: `clients`, `engagements`,
 
 ## Nightly backup
 
-Pick a directory outside this repo and outside Docker — the books contain
-client data; the repo is never their home.
+The backup directory lives in `.env` as `BACKUP_DIR` — gitignored, so this
+machine's layout never enters the repo. Requirements for wherever it points:
+outside this repo, outside Docker, inside no project. Known limits: same disk
+as the source, so this covers volume- and repo-level failure (`docker compose
+down -v`, bad migrations, bad data) but not disk loss — an off-machine copy
+joins when the deployment host decision lands (see architecture-decisions.md).
+If the path sits under Desktop and Desktop syncs to iCloud (macOS Desktop &
+Documents setting), dumps also land there; pick elsewhere if client data
+should not.
 
 ```sh
-BACKUP_DIR="$HOME/jdev-crm-backups" # your choice, outside the repo
+set -a; source .env; set +a
 mkdir -p "$BACKUP_DIR"
 docker compose exec -T db pg_dump -U jdev -d jdev_crm \
   > "$BACKUP_DIR/jdev_crm-$(date +%Y-%m-%d).sql"
 ```
 
-Cron entry (03:00 nightly; note the escaped `%`):
+Cron (03:00 nightly; note the escaped `%`). Crontab is machine-local and never
+in this repo — the real paths go in the crontab itself:
 
 ```cron
-0 3 * * * cd /Users/jdk-cis/Desktop/PROJECTS/jdev-crm && docker compose exec -T db pg_dump -U jdev -d jdev_crm > "$HOME/jdev-crm-backups/jdev_crm-$(date +\%Y-\%m-\%d).sql"
+0 3 * * * cd <repo-root> && docker compose exec -T db pg_dump -U jdev -d jdev_crm > "<backup-dir>/jdev_crm-$(date +\%Y-\%m-\%d).sql"
 ```
 
 Retention: keep 30 daily dumps plus each month-end; prune by hand until
