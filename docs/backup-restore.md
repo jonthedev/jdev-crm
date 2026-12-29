@@ -98,8 +98,8 @@ Any mismatch at any step: the restore is not proven — stop, fix, repeat.
 
 After the drill passes:
 
-1. Final reset (the README procedure: DROP SCHEMA, recreate, `pnpm
-db:migrate`). The database is now empty — migrations only, zero rows.
+1. Final reset: `pnpm db:reset` (confirmation-guarded; the README documents what
+   it runs). The database is now empty — migrations only, zero rows.
 2. The **first real client entered through the UI** marks production-zero.
    From that moment: no resets, no destructive commands — explicit human
    approval only, per AGENTS.md — and the nightly backup is load-bearing. If
