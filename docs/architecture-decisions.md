@@ -207,6 +207,15 @@ The CI gate and the database never change shape as the app grows. The Go service
 - Image: multi-stage Dockerfile, `CGO_ENABLED=0` static binary on distroless nonroot
 - Supply chain: trivy container scan as a required step in the CI gate
 
+## Pending — deployment host, decided at v1 completion (recorded 2026-12-28)
+
+Not an ADR yet: no decision made. The candidates were named at the backend review grill so the eventual choice is between known options, not a discovery under time pressure.
+
+- **Laptop compose + proven backups** — zero recurring cost, ADR-005 reasoning holds; availability tied to one machine, and backups become load-bearing.
+- **One cheap always-on host, same compose stack** — small monthly cost; the ADR-005 pattern shipping the way it does for client deployments.
+
+Trigger: clients UI complete. Rejected up front: managed cloud and Kubernetes — per ADR-005, one user on one host has nothing to orchestrate.
+
 ---
 
 _Each decision supersedes only what it explicitly names. New decisions append with date and context; superseded entries stay for the record._
