@@ -45,6 +45,13 @@ function monthLabelOf(year: number, month: number): string {
   return `${MONTH_NAMES[month - 1]} ${year}`
 }
 
+/** `2027-01-04` → `04 JAN 2027` — months as text, no locale tricks. */
+function formatDate(date: string): string {
+  const day = date.slice(8, 10)
+  const month = Number(date.slice(5, 7))
+  return `${day} ${MONTH_NAMES[month - 1]} ${date.slice(0, 4)}`
+}
+
 function InvoicesIndexPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -198,8 +205,10 @@ function InvoicesIndexPage() {
                 {period.clientName} — #{period.engagementId}
                 <span className="ml-2 font-normal text-sm text-neutral-500">
                   {period.active ? 'active' : 'closed'} · term{' '}
-                  {period.startedAt}
-                  {period.endedAt === null ? ' → open' : ` → ${period.endedAt}`}
+                  {formatDate(period.startedAt)}
+                  {period.endedAt === null
+                    ? ' → open'
+                    : ` → ${formatDate(period.endedAt)}`}
                 </span>
               </h3>
               {period.months.length === 0 ? (
