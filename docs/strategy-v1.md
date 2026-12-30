@@ -28,14 +28,14 @@ graph LR
     W -. "v1.5: billing + PDF<br/>extracted to Go service" .-> G["api-go<br/>Go · slog · metrics"]
 ```
 
-## v1 scope — clients, engagements, hours, invoices, costs, printable invoices
+## v1 scope — clients, engagements, hours, invoices, costs
 
 1. **Clients** — name, status, rate tier (relationship €50–60 / market €75–85), max client-days/week, notes
 2. **Engagements** — retainer structure per client: retainer amount, covered hours, single overflow rate (ADR-017); sprint modeling deliberately out of v1 scope
 3. **Hours** — entries per client per day, flagged retainer-covered vs overflow, billable vs gifted (labeled gifts exist — the books record them honestly)
-4. **Invoices** — generated from overflow hours + retainer, line-itemed with 21% BTW, status (draft → sent → paid), net-set-aside computed
+4. **Invoices — calculated in the CRM, delivered via Wise** (owner decision, 2026-12-30): the CRM assembles the draft from hours + retainer + costs (lines, BTW regime, totals, set-aside) and renders a Wise worksheet; Wise mints the number and handles delivery/payment. The CRM records the Wise reference + sent/paid dates — the books stay complete and single-entry
 5. **Costs** — business expense ledger: date, description, category (tooling, hosting, hardware/homelab, education, other), amount ex BTW + BTW, optional client link with reimbursable flag. Feeds the quarterly BTW filing, per-client reimbursement math, and the AI-homelab hardware record from the first purchase
-6. **Printable invoices** — server-rendered invoice view, browser print-to-PDF (zero dependencies)
+6. **Printable invoice view — deferred** with the Wise decision; returns if invoicing ever moves in-house. The draft view's Wise worksheet replaces it for v1
 
 **Tax rules — what v1 does and doesn't:** v1 computes BTW exactly and stores the rate on every invoice: 21% for NL clients, 0% for EU B2B clients under reverse-charge (BTW verlegd — the client's VAT number is stored and printed on the invoice) and for non-EU clients. Cost BTW is recorded at 21% for NL purchases. Income set-aside is a **configurable percentage** (default 40%, per the income-model rule) applied as table-tested functions. v1 does NOT compute Dutch income tax — the full engine (IB brackets, zelfstandigenaftrek, MKB-winstvrijstelling, arbeidskorting, heffingskorting, Zvw) is backlog, built as rules-as-data with yearly parameters, validated against the accountant's aangifte. Parameters change every year; hardcoding 2026 rules into software is how CRMs become liars.
 
@@ -48,6 +48,7 @@ Explicit non-goals for v1: everything in the backlog below, plus automation and 
 - **Multi-currency records** — GBP invoices incoming (first UK client); record in invoice currency, report in EUR at the booking rate. Pulled the moment a GBP invoice is real
 - **AI integration** — deliberately undesigned for now; candidates decided when pulled (invoice line notes, hours-entry assistance, cap-breach warnings)
 - Multi-user auth, analytics dashboards, email sending, payment processing
+- **Wise payment webhooks** — auto-mark invoices paid via Wise Incoming Transfers/webhooks; requires API credentials + a deployed endpoint (pulls the deployment-host decision with it)
 
 Pull rule unchanged: backlog items get built when pulled by pain, in priority order — never before.
 

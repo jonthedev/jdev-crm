@@ -20,9 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Engagement creation form on `/engagements` (client picker, optional retainer + covered hours, single overflow rate, currency, term dates) — create-only: terms are immutable per ADR-017
 - Cache key `['engagements', 'all']` for `listAllEngagementsFn` (the picker's read) — extends the documented key table; engagement mutations now also invalidate it
 - Per-day hours bound: entries are capped at 24 h, enforced at the schema boundary (`hoursEntryCreateSchema` refine, table-driven tested), as DB CHECK `hours_entries_hours_max` (migration `0002_omniscient_mindworm.sql`), and in the form (`max=24`, per-day label hint) — an entry is one calendar day's hours; a week is logged as per-day entries. Hours input uses `step="any"` with `min="0"` so the spinner counts whole hours from zero (zero itself is refused server-side) while any 2-decimal value stays accepted (server-enforced)
+- Invoices UI (Stage 5d, lane B — ADR-019): `/invoices` list + draft assembly form (client → engagement → period) and `/invoices/$id` detail — lines, totals, and the earnings block (set-aside % + net after set-aside, all server-computed) rendered from the contract shapes
+- Wise entry worksheet on the draft detail: each Wise form field with its exact value (line items as qty 1 × amount, per-regime tax instruction, reverse-charge note with the client VAT ID, verification total)
+- `recordInvoiceSentFn` (Wise number + issue date, draft → sent) and `markInvoicePaidFn` (paid date, sent → paid) — lane B's status flow; duplicate Wise numbers refuse as `conflict`, re-recording refuses as `domain`
+- `getInvoiceFn` returns `costDescription` on reimbursable lines (read-side join) and the earnings fields `setAsidePct` / `setAside` / `netAfterSetAside`
 
 ### Changed
 
+- Invoice delivery stays in Wise (owner decision, 2026-12-30 — ADR-019, strategy scope amended): the CRM computes and records, Wise mints the numbers of record and handles delivery/payment. `sendInvoiceFn` (CRM-minted gapless numbering) stays built and tested but is not the operational path; the printable invoice view (ADR-008) is deferred
 - A fresh clone now gets exact tool versions: Node 22 (`.nvmrc`, `engines`) and pnpm 10.28.2 (`packageManager`)
 - CI gate **builds first** (generating `src/routeTree.gen.ts`) and the generated route tree is **no longer tracked** — fresh checkouts typecheck after the build step, and forgetting to stage the generated file can no longer turn CI red
 

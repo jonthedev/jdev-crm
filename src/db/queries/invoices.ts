@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNotNull, like, sql } from 'drizzle-orm'
 
 import { getDb } from '../index.ts'
-import { clients, invoiceLines, invoices } from '../schema.ts'
+import { clients, costs, invoiceLines, invoices } from '../schema.ts'
 import { AppError } from '../../functions/errors.ts'
 import {
   formatInvoiceNumber,
@@ -50,9 +50,21 @@ export async function getInvoice(id: number) {
     throw new AppError('not_found', `invoice ${id} does not exist`)
   }
   const invoice = invoicesFound[0]
+  // Lane B (ADR-019): reimbursable lines carry the cost description for the
+  // Wise worksheet — read-side join, no schema change.
   const lines = await getDb()
-    .select()
+    .select({
+      id: invoiceLines.id,
+      invoiceId: invoiceLines.invoiceId,
+      kind: invoiceLines.kind,
+      hours: invoiceLines.hours,
+      rate: invoiceLines.rate,
+      amount: invoiceLines.amount,
+      costId: invoiceLines.costId,
+      costDescription: costs.description,
+    })
     .from(invoiceLines)
+    .leftJoin(costs, eq(costs.id, invoiceLines.costId))
     .where(eq(invoiceLines.invoiceId, id))
     .orderBy(asc(invoiceLines.id))
   return { ...invoice, lines }
@@ -87,11 +99,79 @@ export async function listInvoices(clientId?: number) {
 }
 
 /**
+ * Lane B (ADR-019): the draft was invoiced in Wise — store its number of
+ * record (Wise mints the sequence; the CRM's own minter stays unused).
+ */
+export async function recordInvoiceSent(
+  id: number,
+  invoiceNumber: string,
+  issuedAt: string,
+) {
+  const invoicesFound = await getDb()
+    .select()
+    .from(invoices)
+    .where(eq(invoices.id, id))
+  if (invoicesFound.length === 0) {
+    throw new AppError('not_found', `invoice ${id} does not exist`)
+  }
+  if (invoicesFound[0].status !== 'draft') {
+    throw new AppError(
+      'domain',
+      `invoice ${id} is already ${invoicesFound[0].status}`,
+    )
+  }
+  const updated = await getDb()
+    .update(invoices)
+    .set({ invoiceNumber, status: 'sent', issuedAt })
+    .where(and(eq(invoices.id, id), eq(invoices.status, 'draft')))
+    .returning()
+  if (updated.length === 0) {
+    throw new AppError(
+      'domain',
+      `invoice ${id} was recorded by a concurrent operation`,
+    )
+  }
+  return updated[0]
+}
+
+/** Paid when the money lands — only from sent, per the status flow. */
+export async function markInvoicePaid(id: number, paidAt: string) {
+  const invoicesFound = await getDb()
+    .select()
+    .from(invoices)
+    .where(eq(invoices.id, id))
+  if (invoicesFound.length === 0) {
+    throw new AppError('not_found', `invoice ${id} does not exist`)
+  }
+  if (invoicesFound[0].status !== 'sent') {
+    throw new AppError(
+      'domain',
+      `invoice ${id} is ${invoicesFound[0].status} — only sent invoices can be marked paid`,
+    )
+  }
+  const updated = await getDb()
+    .update(invoices)
+    .set({ status: 'paid', paidAt })
+    .where(and(eq(invoices.id, id), eq(invoices.status, 'sent')))
+    .returning()
+  if (updated.length === 0) {
+    throw new AppError(
+      'domain',
+      `invoice ${id} was paid by a concurrent operation`,
+    )
+  }
+  return updated[0]
+}
+
+/**
  * Draft → sent: the gapless number assignment (ADR-009), inside one
  * transaction. An advisory transaction lock keyed by the issue year
  * serializes concurrent senders without a counter table; numbers are minted
  * from the provably-sequential existing set (`nextInvoiceSequence` throws on
  * gaps/corruption); a second guard re-checks status inside the UPDATE.
+ *
+ * Lane B (ADR-019): not the operational path — Wise mints the numbers of
+ * record; `recordInvoiceSent` above records them. Kept, tested, unused.
  */
 export async function sendInvoice(id: number) {
   return getDb().transaction(async (tx) => {

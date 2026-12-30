@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { hoursEntryCreateSchema } from './schemas.ts'
+import {
+  hoursEntryCreateSchema,
+  invoiceRecordSentSchema,
+  markInvoicePaidSchema,
+} from './schemas.ts'
 
 const VALID_BASE = {
   engagementId: 1,
@@ -29,5 +33,34 @@ describe('hoursEntryCreateSchema — per-day bound: > 0 and ≤ 24', () => {
     expect(() =>
       hoursEntryCreateSchema.parse({ ...VALID_BASE, hours: '7.555' }),
     ).toThrow(/decimal/)
+  })
+})
+
+describe('invoiceRecordSentSchema / markInvoicePaidSchema — lane B recording', () => {
+  it('accepts a Wise reference with an ISO issue date', () => {
+    expect(
+      invoiceRecordSentSchema.parse({
+        invoiceId: 3,
+        invoiceNumber: 'INV-002',
+        issuedAt: '2027-01-31',
+      }),
+    ).toMatchObject({ invoiceNumber: 'INV-002' })
+  })
+
+  it.each([
+    { invoiceId: 3, invoiceNumber: '', issuedAt: '2027-01-31' },
+    { invoiceId: 3, invoiceNumber: 'INV-002', issuedAt: '31-01-2027' },
+    { invoiceId: 3, issuedAt: '2027-01-31' },
+  ])('rejects %j', (input) => {
+    expect(() => invoiceRecordSentSchema.parse(input)).toThrow()
+  })
+
+  it('markInvoicePaidSchema requires an ISO paid date', () => {
+    expect(
+      markInvoicePaidSchema.parse({ invoiceId: 3, paidAt: '2027-02-11' }),
+    ).toMatchObject({ paidAt: '2027-02-11' })
+    expect(() =>
+      markInvoicePaidSchema.parse({ invoiceId: 3, paidAt: '11-02-2027' }),
+    ).toThrow()
   })
 })
