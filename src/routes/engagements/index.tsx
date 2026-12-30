@@ -51,6 +51,28 @@ function currentMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
+const MONTHS_SHORT = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+]
+
+/** `2027-01-04` → `04 JAN 2027` — months as text, no locale tricks. */
+function formatDate(date: string): string {
+  const day = date.slice(8, 10)
+  const month = Number(date.slice(5, 7))
+  return `${day} ${MONTHS_SHORT[month - 1]} ${date.slice(0, 4)}`
+}
+
 function termsSummary(engagement: EngagementRow): string {
   const covered =
     engagement.retainerAmount === null
@@ -167,7 +189,10 @@ function EngagementsIndexPage() {
               >
                 <td className="py-2 pr-4">{clientName(engagement.clientId)}</td>
                 <td className="py-2 pr-4">
-                  {engagement.startedAt} → {engagement.endedAt ?? 'open'}
+                  {formatDate(engagement.startedAt)} →{' '}
+                  {engagement.endedAt === null
+                    ? 'open'
+                    : formatDate(engagement.endedAt)}
                 </td>
                 <td className="py-2 pr-4">{termsSummary(engagement)}</td>
                 <td className="py-2 text-right">

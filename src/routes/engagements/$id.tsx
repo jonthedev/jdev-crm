@@ -91,6 +91,13 @@ function monthOfDate(date: string): string {
   return date.slice(0, 7)
 }
 
+/** `2027-01-04` → `04 JAN 2027` — months as text, no locale tricks. */
+function formatDate(date: string): string {
+  const day = date.slice(8, 10)
+  const month = Number(date.slice(5, 7))
+  return `${day} ${MONTH_NAMES[month - 1].slice(0, 3)} ${date.slice(0, 4)}`
+}
+
 /** Calendar grid for the month: Monday-first (the day-cap week), null = blank cell. */
 function calendarCells(month: string): (string | null)[] {
   const [year, monthNumber] = month.split('-').map(Number)
@@ -112,7 +119,9 @@ function termsSummary(engagement: EngagementRow): string {
     engagement.retainerAmount === null
       ? 'pay-as-you-go'
       : `retainer ${engagement.currency} ${engagement.retainerAmount} / ${engagement.coveredHoursMo ?? '—'} h covered`
-  const window = `${engagement.startedAt} → ${engagement.endedAt ?? 'open'}`
+  const window = `${formatDate(engagement.startedAt)} → ${
+    engagement.endedAt === null ? 'open' : formatDate(engagement.endedAt)
+  }`
   return `${covered} · overflow ${engagement.currency} ${engagement.overflowRate}/h · ${engagement.active ? 'active' : 'closed'} · term ${window}`
 }
 
@@ -437,7 +446,7 @@ function HoursTrackerPage() {
           <tbody>
             {entries.map((entry) => (
               <tr key={entry.id} className="border-b border-neutral-200">
-                <td className="py-2 pr-4">{entry.date}</td>
+                <td className="py-2 pr-4">{formatDate(entry.date)}</td>
                 <td className="py-2 pr-4">{entry.hours}</td>
                 <td className="py-2 pr-4">{entry.kind}</td>
                 <td className="py-2 pr-4">{entry.note ?? '—'}</td>
@@ -459,7 +468,7 @@ function HoursTrackerPage() {
                     Delete
                     <span className="sr-only">
                       {' '}
-                      {entry.hours} h on {entry.date}
+                      {entry.hours} h on {formatDate(entry.date)}
                     </span>
                   </button>
                 </td>

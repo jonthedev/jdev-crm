@@ -88,6 +88,28 @@ function additionalInfo(regime: string, vatId: string | null): string {
   return '— (0%, outside EU VAT scope)'
 }
 
+const MONTHS_SHORT = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+]
+
+/** `2027-01-04` → `04 JAN 2027` — months as text, no locale tricks. */
+function formatDate(date: string): string {
+  const day = date.slice(8, 10)
+  const month = Number(date.slice(5, 7))
+  return `${day} ${MONTHS_SHORT[month - 1]} ${date.slice(0, 4)}`
+}
+
 function InvoiceDetailPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -199,8 +221,10 @@ function InvoiceDetailPage() {
               {client === null ? `Client #${invoice.clientId}` : client.name} ·{' '}
               {monthLabel(invoice.billingPeriod)} · status:{' '}
               <span className="font-semibold">{invoice.status}</span>
-              {invoice.issuedAt !== null && ` · issued ${invoice.issuedAt}`}
-              {invoice.paidAt !== null && ` · paid ${invoice.paidAt}`}
+              {invoice.issuedAt !== null &&
+                ` · issued ${formatDate(invoice.issuedAt)}`}
+              {invoice.paidAt !== null &&
+                ` · paid ${formatDate(invoice.paidAt)}`}
             </p>
 
             <table className="mt-6 w-full border-collapse text-left text-sm">
