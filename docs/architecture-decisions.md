@@ -206,6 +206,14 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** no double-entry of amounts (the worksheet is the seam), but the number sequence lives in Wise — one sequence of record, maintained there. ADR-008's print view is deferred until invoicing ever moves in-house. Marking sent/paid stays manual (two clicks) until Wise payment webhooks are pulled — a backlog candidate that drags the deployment-host decision with it.
 
+## ADR-020 — Deployment: local-only at v1
+
+**Context (2026-12-30):** The Pending deployment question (recorded 2026-12-28) came due at v1 completion. Single user; the compose stack runs on the laptop; backups are runbook-proven; remote access is currently covered by Tailscale.
+
+**Decision:** v1 runs local-only — laptop compose + proven backups, per the first Pending candidate. The always-on host pulls with Wise payment webhooks or when Tailscale stops covering remote access; the off-machine backup copy joins at the same moment (a backup on the same disk as the books is not a backup).
+
+**Consequence:** zero recurring cost and no deployed surface at v1 — the trade is availability tied to one machine, with backups load-bearing until the pull. Managed cloud and Kubernetes stay rejected per ADR-005; the Wise-webhooks backlog item drags this decision with it when pulled.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
@@ -223,6 +231,8 @@ Not an ADR yet: no decision made. The candidates were named at the backend revie
 - **One cheap always-on host, same compose stack** — small monthly cost; the ADR-005 pattern shipping the way it does for client deployments.
 
 Trigger: clients UI complete. Rejected up front: managed cloud and Kubernetes — per ADR-005, one user on one host has nothing to orchestrate.
+
+**Resolved by ADR-020 — local-only at v1 (2026-12-30).**
 
 ---
 

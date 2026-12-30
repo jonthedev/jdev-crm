@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkDayCap } from './day-cap'
+import { checkDayCap, prospectiveWeek, weekBounds } from './day-cap'
 
 // A synthetic Mon–Sun week: 2027-01-04 (Mon) … 2027-01-10 (Sun).
 const MON = '2027-01-04'
@@ -94,4 +94,81 @@ describe('checkDayCap — ADR-014: client-level, Mon–Sun, across engagements',
       /invalid work date/,
     )
   })
+})
+
+describe('weekBounds — the Mon–Sun week containing a date', () => {
+  it('returns Monday through Sunday, whichever weekday the date is', () => {
+    expect(weekBounds(MON)).toEqual({ start: MON, end: '2027-01-10' })
+    expect(weekBounds(WED)).toEqual({ start: MON, end: '2027-01-10' })
+    expect(weekBounds('2027-01-10')).toEqual({
+      start: MON,
+      end: '2027-01-10',
+    }) // Sunday closes its own week
+  })
+
+  it('handles weeks that span month boundaries', () => {
+    // 2027-03-29 (Mon) … 2027-04-04 (Sun)
+    expect(weekBounds('2027-03-31')).toEqual({
+      start: '2027-03-29',
+      end: '2027-04-04',
+    })
+    expect(weekBounds('2027-04-01')).toEqual({
+      start: '2027-03-29',
+      end: '2027-04-04',
+    })
+  })
+
+  it('throws on invalid dates (caller bug, never skips)', () => {
+    expect(() => weekBounds('nope')).toThrow(/invalid work date/)
+  })
+})
+
+describe('prospectiveWeek — the wired check at hours entry (ADR-014)', () => {
+  it('keeps only the entry’s week and adds the entry', () => {
+    const week = prospectiveWeek(
+      [
+        { date: MON, hours: '4.00' },
+        { date: '2027-01-03', hours: '2.00' }, // previous week (Sunday)
+        { date: '2027-01-11', hours: '2.00' }, // next week (Monday)
+        { date: '2027-03-31', hours: '1.00' }, // a different month entirely
+      ],
+      { date: WED, hours: '8.00' },
+    )
+    expect(week).toEqual([
+      { date: MON, hours: '4.00' },
+      { date: WED, hours: '8.00' },
+    ])
+  })
+
+  it('keeps both sides of a month-spanning week in one week', () => {
+    const week = prospectiveWeek([{ date: '2027-03-31', hours: '2.00' }], {
+      date: '2027-04-01',
+      hours: '3.00',
+    })
+    expect(week).toEqual([
+      { date: '2027-03-31', hours: '2.00' },
+      { date: '2027-04-01', hours: '3.00' },
+    ])
+  })
+
+  it.each([
+    [[], TUE, 3, 'ok'], // first worked day
+    [[MON], TUE, 3, 'ok'], // second day, under the cap
+    [[MON, TUE], WED, 3, 'warn'], // the third day fills the cap
+    [[MON, TUE], WED, 2, 'reject'], // beyond the cap — refused
+    [[MON, TUE], TUE, 2, 'warn'], // same-day entry: allowed, cap full
+    [[MON, TUE], TUE, 3, 'ok'], // same-day entry, under the cap
+  ])(
+    'existing %j + incoming %s against cap %d → %s',
+    (existingDates, incoming, cap, status) => {
+      const result = checkDayCap(
+        prospectiveWeek(
+          existingDates.map((date) => ({ date, hours: '2.00' })),
+          { date: incoming, hours: '8.00' },
+        ),
+        cap,
+      )
+      expect(result.status).toBe(status)
+    },
+  )
 })

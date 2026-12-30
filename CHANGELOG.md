@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The day cap (ADR-014) is enforced at hours entry, server-side: the client's worked days in the entry's Monday–Sunday week — across all their engagements, gifts included — are checked against `max_days_per_week`; beyond the cap the entry is refused with a domain error, and at the cap the created row carries `warnings` (rendered as an amber notice on the tracker). The last money rule that was memory-enforced is now code — `weekBounds` / `prospectiveWeek` join `checkDayCap` in the domain, table-tested
 - Invoice delivery stays in Wise (owner decision, 2026-12-30 — ADR-019, strategy scope amended): the CRM computes and records, Wise mints the numbers of record and handles delivery/payment. `sendInvoiceFn` (CRM-minted gapless numbering) stays built and tested but is not the operational path; the printable invoice view (ADR-008) is deferred
 - A fresh clone now gets exact tool versions: Node 22 (`.nvmrc`, `engines`) and pnpm 10.28.2 (`packageManager`)
 - CI gate **builds first** (generating `src/routeTree.gen.ts`) and the generated route tree is **no longer tracked** — fresh checkouts typecheck after the build step, and forgetting to stage the generated file can no longer turn CI red

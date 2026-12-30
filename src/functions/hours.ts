@@ -4,7 +4,10 @@
 
 import { createServerFn } from '@tanstack/react-start'
 
-import { getEngagement } from '../db/queries/engagements.ts'
+import { getEngagement, listEngagements } from '../db/queries/engagements.ts'
+import { getClient } from '../db/queries/clients.ts'
+import { checkDayCap, prospectiveWeek } from '../domain/day-cap.ts'
+import type { DayWork } from '../domain/day-cap.ts'
 import {
   HoursOutsideTermError,
   assertHoursWithinTerm,
@@ -54,13 +57,42 @@ export const createHoursEntryFn = createServerFn({ method: 'POST' })
         }
         throw error
       }
-      return createHoursEntry({
-        engagementId: input.engagementId,
-        date: input.date,
-        hours: input.hours,
-        kind: input.kind,
-        note: input.note ?? null,
-      })
+      // Day cap (ADR-014), wired at entry: the CLIENT's worked days in the
+      // entry's Mon–Sun week — across all their engagements, gifts included.
+      // reject refuses; warn lands in the created row's `warnings`.
+      const client = await getClient(engagement.clientId)
+      const existing: DayWork[] = []
+      for (const clientEngagement of await listEngagements(client.id)) {
+        for (const entry of await listHours(clientEngagement.id)) {
+          existing.push({ date: entry.date, hours: entry.hours })
+        }
+      }
+      const cap = checkDayCap(
+        prospectiveWeek(existing, { date: input.date, hours: input.hours }),
+        client.maxDaysPerWeek,
+      )
+      if (cap.status === 'reject') {
+        throw new AppError(
+          'domain',
+          `day cap exceeded: ${cap.clientDays} client-days in the week of ${cap.weekStart} — the cap is ${cap.cap}`,
+        )
+      }
+      const warnings =
+        cap.status === 'warn'
+          ? [
+              `day cap reached: ${cap.clientDays} client-days in the week of ${cap.weekStart} equals the cap (${cap.cap}) — the next worked day would breach`,
+            ]
+          : []
+      return {
+        ...(await createHoursEntry({
+          engagementId: input.engagementId,
+          date: input.date,
+          hours: input.hours,
+          kind: input.kind,
+          note: input.note ?? null,
+        })),
+        warnings,
+      }
     }),
   )
 

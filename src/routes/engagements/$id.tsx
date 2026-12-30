@@ -482,6 +482,12 @@ function HoursTrackerPage() {
             {createError.message}
           </p>
         )}
+        {createMutation.data?.ok &&
+          createMutation.data.data.warnings.length > 0 && (
+            <p className="mt-2 text-sm text-amber-700" role="status">
+              {createMutation.data.data.warnings.join(' ')}
+            </p>
+          )}
         <form
           className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
           onSubmit={(event) => {
