@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Domain purity guard: ESLint `no-restricted-imports` scoped to `src/domain` (ADR-010) — CI fails on database, environment, or framework imports crossing the v1.5 extraction boundary
 - `pnpm db:reset` (`scripts/reset-db.sh`): confirmation-guarded local reset — drop schema, replay migrations; test-data only, per the production-zero protocol
 - Hours tracker UI: `/engagements` picker plus `/engagements/$id?month=YYYY-MM` — month navigation via validated search params, engagement picker, entry form (billable / gift), and delete + re-create as the correction flow (query keys and invalidation per `docs/server-functions.md`)
+- Engagement creation form on `/engagements` (client picker, optional retainer + covered hours, single overflow rate, currency, term dates) — create-only: terms are immutable per ADR-017
+- Cache key `['engagements', 'all']` for `listAllEngagementsFn` (the picker's read) — extends the documented key table; engagement mutations now also invalidate it
 
 ### Changed
 
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Hours input accepts any positive 2-decimal value (step now mirrors the money schema) — whole hours like 40 are no longer nudged to 40.01 by the browser's step validation
 - `pnpm lint` and `pnpm check` pass again: generated build output and third-party agent skills are no longer linted or formatted
 
 [unreleased]: https://github.com/jonthedev/jdev-crm/compare/main...HEAD
