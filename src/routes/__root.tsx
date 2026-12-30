@@ -78,6 +78,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             >
               Invoices
             </Link>
+            <Link
+              to="/costs"
+              className="text-neutral-700 hover:text-neutral-950"
+              activeProps={{ className: 'font-semibold text-neutral-950' }}
+            >
+              Costs
+            </Link>
           </nav>
         </header>
         {children}
