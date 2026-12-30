@@ -64,6 +64,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             >
               Clients
             </Link>
+            <Link
+              to="/engagements"
+              className="text-neutral-700 hover:text-neutral-950"
+              activeProps={{ className: 'font-semibold text-neutral-950' }}
+            >
+              Hours
+            </Link>
           </nav>
         </header>
         {children}
