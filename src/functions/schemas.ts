@@ -120,6 +120,18 @@ export const invoiceSendSchema = z.object({
   invoiceId: z.number().int(),
 })
 
+/** Lane B (ADR-019): the Wise invoice number of record + its issue date. */
+export const invoiceRecordSentSchema = z.object({
+  invoiceId: z.number().int(),
+  invoiceNumber: z.string().min(1),
+  issuedAt: isoDateSchema,
+})
+
+export const markInvoicePaidSchema = z.object({
+  invoiceId: z.number().int(),
+  paidAt: isoDateSchema,
+})
+
 export const clientIdQuerySchema = z.object({
   clientId: z.number().int().optional(),
 })

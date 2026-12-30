@@ -7,9 +7,13 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { assembleInvoice } from '../domain/invoice-assembly.ts'
+import { formatMoney, parseMoney } from '../domain/money.ts'
+import { DEFAULT_SET_ASIDE_PCT, setAside } from '../domain/set-aside.ts'
 import {
   invoiceDraftCreateSchema,
+  invoiceRecordSentSchema,
   invoiceSendSchema,
+  markInvoicePaidSchema,
   clientIdQuerySchema,
   passInput,
 } from './schemas.ts'
@@ -18,12 +22,40 @@ import {
   createDraftInvoice,
   getInvoice,
   listInvoices,
+  markInvoicePaid,
+  recordInvoiceSent,
   sendInvoice,
 } from '../db/queries/invoices.ts'
 import { getClient } from '../db/queries/clients.ts'
 import { getEngagement } from '../db/queries/engagements.ts'
 import { listHours } from '../db/queries/hours.ts'
 import { listUnbilledReimbursableCosts } from '../db/queries/costs.ts'
+
+/**
+ * Earnings view (ADR-019): the set-aside approximation on revenue ex VAT —
+ * labeled, never a tax filing (AGENTS.md money rules). Computed at the
+ * boundary so the UI renders totals and never computes them.
+ */
+function withEarnings<T extends { totalExVat: string | null }>(
+  invoice: T,
+): T & {
+  setAsidePct: number
+  setAside: string
+  netAfterSetAside: string
+} {
+  if (invoice.totalExVat === null) {
+    throw new AppError('internal', 'invoice carries no totals')
+  }
+  const setAsideAmount = setAside(invoice.totalExVat)
+  return {
+    ...invoice,
+    setAsidePct: DEFAULT_SET_ASIDE_PCT,
+    setAside: setAsideAmount,
+    netAfterSetAside: formatMoney(
+      parseMoney(invoice.totalExVat) - parseMoney(setAsideAmount),
+    ),
+  }
+}
 
 /**
  * Assemble + persist a draft. The client never supplies amounts: hours,
@@ -67,7 +99,7 @@ export const createInvoiceDraftFn = createServerFn({ method: 'POST' })
         })),
         reimbursableCosts: unbilledCosts,
       })
-      return createDraftInvoice(draft)
+      return withEarnings(await createDraftInvoice(draft))
     }),
   )
 
@@ -85,7 +117,35 @@ export const getInvoiceFn = createServerFn({ method: 'GET' })
   .handler(({ data }) =>
     toResult(async () => {
       const { invoiceId } = invoiceSendSchema.parse(data)
-      return getInvoice(invoiceId)
+      return withEarnings(await getInvoice(invoiceId))
+    }),
+  )
+
+/**
+ * Lane B (ADR-019): the draft was invoiced in Wise — record its number of
+ * record and issue date. Duplicate Wise numbers refuse as `conflict` (the
+ * unique index); re-recording a sent invoice refuses as `domain`.
+ */
+export const recordInvoiceSentFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
+    toResult(async () => {
+      const input = invoiceRecordSentSchema.parse(data)
+      return recordInvoiceSent(
+        input.invoiceId,
+        input.invoiceNumber,
+        input.issuedAt,
+      )
+    }),
+  )
+
+/** Paid when the money lands — only from sent, per the status flow. */
+export const markInvoicePaidFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
+    toResult(async () => {
+      const input = markInvoicePaidSchema.parse(data)
+      return markInvoicePaid(input.invoiceId, input.paidAt)
     }),
   )
 

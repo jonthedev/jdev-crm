@@ -150,10 +150,12 @@ Error cases: `conflict` on delete of a cost already on an invoice line
 
 | Function               | Method | Validator                  | Returns                              | Wraps                                    |
 | ---------------------- | ------ | -------------------------- | ------------------------------------ | ---------------------------------------- |
-| `createInvoiceDraftFn` | POST   | `invoiceDraftCreateSchema` | draft + lines                        | `assembleInvoice` → `createDraftInvoice` |
+| `createInvoiceDraftFn` | POST   | `invoiceDraftCreateSchema` | draft + lines + earnings             | `assembleInvoice` → `createDraftInvoice` |
 | `listInvoicesFn`       | GET    | `clientIdQuerySchema`      | rows + `clientName`                  | `listInvoices`                           |
-| `getInvoiceFn`         | GET    | `invoiceSendSchema`        | invoice + lines                      | `getInvoice`                             |
+| `getInvoiceFn`         | GET    | `invoiceSendSchema`        | invoice + lines + earnings           | `getInvoice`                             |
 | `sendInvoiceFn`        | POST   | `invoiceSendSchema`        | sent row (number, status, issued_at) | `sendInvoice`                            |
+| `recordInvoiceSentFn`  | POST   | `invoiceRecordSentSchema`  | sent row (Wise number, issued_at)    | `recordInvoiceSent`                      |
+| `markInvoicePaidFn`    | POST   | `markInvoicePaidSchema`    | paid row (paid_at)                   | `markInvoicePaid`                        |
 
 ```ts
 const invoiceDraftCreateSchema = z.object({
@@ -163,6 +165,15 @@ const invoiceDraftCreateSchema = z.object({
   month: z.number().int().min(1).max(12),
 })
 const invoiceSendSchema = z.object({ invoiceId: z.number().int() })
+const invoiceRecordSentSchema = z.object({
+  invoiceId: z.number().int(),
+  invoiceNumber: z.string().min(1),
+  issuedAt: isoDateSchema,
+})
+const markInvoicePaidSchema = z.object({
+  invoiceId: z.number().int(),
+  paidAt: isoDateSchema,
+})
 ```
 
 Behavior notes:
@@ -171,6 +182,19 @@ Behavior notes:
   loaded from the DB, never accepted from the client). Classification
   (covered/overflow split), the regime + rate snapshot, and totals all come
   from tested domain functions.
+- **Lane B (ADR-019):** the number of record is Wise's — the UI's "send"
+  step is `recordInvoiceSentFn` (Wise number + date, draft → sent);
+  `sendInvoiceFn` (CRM-minted, gapless) stays available and tested but is
+  not the operational path. Status flow: draft → sent → paid, with
+  `markInvoicePaidFn` recording `paidAt` when the money lands.
+- Re-recording a sent invoice returns `domain` ("invoice N is already sent");
+  a duplicate Wise number returns `conflict` (unique index); marking paid
+  before sent returns `domain`.
+- `getInvoiceFn` enriches the shape for the earnings view: `setAsidePct`,
+  `setAside`, `netAfterSetAside` (the approximation on revenue ex VAT,
+  computed by the tested `setAside`) — the UI renders these, never computes.
+  Reimbursable lines carry `costDescription` (read-side join) for the Wise
+  worksheet.
 - `sendInvoiceFn` mints the number transactionally: advisory lock on the issue
   year → `nextInvoiceSequence` (throws on gaps/corruption) → status flip with a
   re-check. Gapless, unique, `YYYY-NNN` (ADR-009). Sent invoices are immutable
@@ -199,13 +223,13 @@ Cache keys — hierarchical, stable, one pattern:
 
 Mutation → invalidation map (after a successful mutation, invalidate exactly):
 
-| Mutation                        | Invalidates                                                         |
-| ------------------------------- | ------------------------------------------------------------------- |
-| create/update/delete client     | `['clients']`, `['client', id]`                                     |
-| create/close/delete engagement  | `['engagements', clientId]`, `['invoices']` (totals react to terms) |
-| create/delete hours entry       | `['hours', engagementId, YYYY-MM]`, `['invoices']`                  |
-| create/update/delete cost       | `['costs']`, `['invoices']`                                         |
-| createInvoiceDraft, sendInvoice | `['invoices']`, `['invoice', id]`                                   |
+| Mutation                                                            | Invalidates                                                         |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| create/update/delete client                                         | `['clients']`, `['client', id]`                                     |
+| create/close/delete engagement                                      | `['engagements', clientId]`, `['invoices']` (totals react to terms) |
+| create/delete hours entry                                           | `['hours', engagementId, YYYY-MM]`, `['invoices']`                  |
+| create/update/delete cost                                           | `['costs']`, `['invoices']`                                         |
+| createInvoiceDraft, recordInvoiceSent, markInvoicePaid, sendInvoice | `['invoices']`, `['invoice', id]`                                   |
 
 ## Totals
 

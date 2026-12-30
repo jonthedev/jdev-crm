@@ -198,6 +198,14 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** double-billing a reimbursement is structurally impossible — the database enforces it, not discipline. Cost: the re-bill edge requires a new cost record; accepted, the invariant errs safe.
 
+## ADR-019 — Invoice delivery stays in Wise; the CRM computes and records
+
+**Context (2026-12-30):** The owner invoices through Wise (banking, templates, payment links, automatic paid-tracking in one place — two real invoices to date). ADR-008/009 planned the CRM as the invoice of record: server-rendered print view and gapless self-minted numbering, both built and tested before the invoices UI. Lane decision taken before Stage 5d was built.
+
+**Decision:** Wise mints the invoice numbers of record and handles delivery and payment collection. The CRM assembles the draft (hours + retainer + costs, BTW regime, totals, set-aside), renders a Wise worksheet — each Wise form field with its exact value — and records the Wise reference plus sent/paid dates, keeping the books single-entry and complete. `sendInvoiceFn` (ADR-009 gapless minting) stays in the codebase, tested, unused operationally.
+
+**Consequence:** no double-entry of amounts (the worksheet is the seam), but the number sequence lives in Wise — one sequence of record, maintained there. ADR-008's print view is deferred until invoicing ever moves in-house. Marking sent/paid stays manual (two clicks) until Wise payment webhooks are pulled — a backlog candidate that drags the deployment-host decision with it.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
