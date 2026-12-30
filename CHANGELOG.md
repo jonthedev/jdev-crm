@@ -19,7 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Changed
+
 - A fresh clone now gets exact tool versions: Node 22 (`.nvmrc`, `engines`) and pnpm 10.28.2 (`packageManager`)
+- CI gate **builds first** (generating `src/routeTree.gen.ts`) and the generated route tree is **no longer tracked** — fresh checkouts typecheck after the build step, and forgetting to stage the generated file can no longer turn CI red
 
 ### Fixed
 
