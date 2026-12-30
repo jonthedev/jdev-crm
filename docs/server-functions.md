@@ -20,6 +20,9 @@ Branch on `error.code` — never parse `error.message`. The codes:
 `validation` (zod failed — `issues` carries per-field messages), `domain` (a
 business rule refused it — show `message` to the user), `not_found`,
 `conflict` (unique/FK violation), `internal` (log it, show a generic message).
+Validation runs inside each handler against that function's schema below
+(envelope-preserving — failures return the error envelope, they do not
+throw); TanStack's `.validator` is a passthrough (`passInput`).
 
 ## Entity: clients (`src/functions/clients.ts`)
 
@@ -85,23 +88,23 @@ Error cases: `validation`; `conflict` on delete when hours entries exist.
 | `deleteHoursEntryFn` | POST   | `idOnlyDeleteSchema`     | deleted `{ id }`   | `deleteHoursEntry` |
 
 ```ts
-
-```
-
 const hoursEntryCreateSchema = z.object({
-engagementId: z.number().int(),
-date: isoDateSchema,
-hours: moneySchema, // DB CHECK: must be > 0
-kind: z.enum(['billable', 'gift']), // intent only — ADR-012
-note: z.string().nullish(),
+  engagementId: z.number().int(),
+  date: isoDateSchema,
+  // boundary rule + DB CHECK (hours_entries_positive): must be > 0
+  hours: moneySchema.refine(
+    (value) => Number(value) > 0,
+    'hours must be positive',
+  ),
+  kind: z.enum(['billable', 'gift']), // intent only — ADR-012
+  note: z.string().nullish(),
 })
 const hoursListSchema = z.object({
-engagementId: z.number().int(),
-year: z.number().int(),
-month: z.number().int().min(1).max(12),
+  engagementId: z.number().int(),
+  year: z.number().int(),
+  month: z.number().int().min(1).max(12),
 })
-
-````
+```
 
 Correction convention (v1, intentional): entries are fixed by delete +
 re-create — no update function. An update lands when editing hurts (pull rule);
@@ -134,7 +137,7 @@ const costCreateSchema = z.object({
   reimbursable: z.boolean(),
   receiptRef: z.string().nullish(),
 })
-````
+```
 
 Error cases: `conflict` on delete of a cost already on an invoice line
 (partial unique index — no double billing, ADR-007).
@@ -206,3 +209,259 @@ Every total the UI displays — `totalExVat`, `vat`, `total`, set-aside amounts 
 arrives inside a server-function return shape. The UI renders totals; it never
 computes them (AGENTS.md). If a screen needs a total that no function returns,
 add it to the function — not to the component.
+
+## Usage patterns — TanStack Query wiring + captured envelopes
+
+Everything below was executed by `/dev/rpc` against the real dev database —
+the envelopes are captured ground truth, not illustrations. Inputs are typed
+by the zod schemas exported from `src/functions/schemas.ts`
+(`z.infer<typeof clientCreateSchema>`), and every mutation invalidates per
+the map above.
+
+### Clients
+
+```tsx
+// read — the list (cache key: ['clients'])
+const clientsQuery = useQuery({ queryKey: ['clients'], queryFn: listClientsFn })
+// clientsQuery.data → Result<ClientRow[]> — branch on .ok
+
+// write — create, then invalidate exactly per the map
+const qc = useQueryClient()
+const createClient = useMutation({
+  mutationFn: (input: z.infer<typeof clientCreateSchema>) =>
+    createClientFn({ data: input }),
+  onSuccess: (result) => {
+    if (result.ok) {
+      qc.invalidateQueries({ queryKey: ['clients'] })
+      qc.invalidateQueries({ queryKey: ['client', result.data.id] })
+    } else if (result.error.code === 'validation') {
+      // render result.error.issues per field
+    }
+  },
+})
+createClient.mutate({
+  name: 'Acme BV',
+  status: 'prospect',
+  rateTier: 'market',
+  maxDaysPerWeek: 2,
+  vatId: null,
+  country: 'NL',
+  address: '…',
+  currency: 'EUR',
+})
+```
+
+Captured success envelope:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": 1,
+    "name": "RPC Smoke 094924",
+    "status": "active",
+    "rateTier": "relationship",
+    "maxDaysPerWeek": 3,
+    "vatId": null,
+    "country": "NL",
+    "address": "RPC Smokestraat 1, Amsterdam",
+    "currency": "EUR",
+    "notes": "rpc smoke — updated"
+  }
+}
+```
+
+Deleting a client that engagements or invoices reference returns `conflict`
+(FK RESTRICT) — expected shape per the taxonomy:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "conflict",
+    "message": "that record is referenced by other records"
+  }
+}
+```
+
+### Engagements
+
+```tsx
+// read — one client's engagements (cache key: ['engagements', clientId])
+const q = useQuery({
+  queryKey: ['engagements', clientId],
+  queryFn: () => listEngagementsFn({ data: { id: clientId } }),
+})
+
+// terms are immutable (ADR-017): close, never edit — a rate change is a NEW engagement
+const close = useMutation({
+  mutationFn: (input: {
+    id: number
+    endedAt?: string | null
+    active?: boolean
+  }) => closeEngagementFn({ data: input }),
+  onSuccess: (result) => {
+    if (result.ok) {
+      qc.invalidateQueries({ queryKey: ['engagements', result.data.clientId] })
+    }
+  },
+})
+```
+
+Captured envelope:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": 1,
+    "clientId": 1,
+    "retainerAmount": "2500.00",
+    "coveredHoursMo": 10,
+    "overflowRate": "85.00",
+    "currency": "EUR",
+    "active": true,
+    "startedAt": "2026-12-30",
+    "endedAt": null
+  }
+}
+```
+
+### Hours
+
+```tsx
+// read — one engagement's month (cache key includes the period)
+const hoursQuery = useQuery({
+  queryKey: ['hours', engagementId, '2027-01'],
+  queryFn: () => listHoursFn({ data: { engagementId, year: 2027, month: 1 } }),
+})
+
+// create — intent only: 'billable' | 'gift' (ADR-012)
+const createEntry = useMutation({
+  mutationFn: (input: z.infer<typeof hoursEntryCreateSchema>) =>
+    createHoursEntryFn({ data: input }),
+  onSuccess: () => qc.invalidateQueries({ queryKey: ['hours', engagementId] }),
+})
+```
+
+Captured list — the 12h billable entry against a 10h pool classified as 10
+covered + 2 overflow on the draft; the gift was logged, never billed:
+
+```json
+[
+  {
+    "id": 1,
+    "date": "2026-12-30",
+    "hours": "12.00",
+    "kind": "billable",
+    "note": null
+  },
+  {
+    "id": 2,
+    "date": "2026-12-30",
+    "hours": "2.00",
+    "kind": "gift",
+    "note": "rpc gift"
+  }
+]
+```
+
+Captured validation failure — negative hours:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "validation",
+    "message": "validation failed",
+    "issues": [{ "path": "hours", "message": "hours must be positive" }]
+  }
+}
+```
+
+### Costs
+
+```tsx
+// read — unbilled reimbursable costs feed draft assembly (ADR-007)
+const unbilled = useQuery({
+  queryKey: ['costs', 'unbilled', clientId],
+  queryFn: () => listUnbilledReimbursableCostsFn({ data: { id: clientId } }),
+})
+// → { ok: true, data: [{ costId: 1, amount: '120.00' }] }
+```
+
+Deleting a cost already on an invoice line returns `conflict` (ADR-018
+RESTRICT — one line per cost, ever).
+
+### Invoices
+
+```tsx
+// assemble a draft — the server loads hours/rates/costs and computes everything
+const createDraft = useMutation({
+  mutationFn: (input: z.infer<typeof invoiceDraftCreateSchema>) =>
+    createInvoiceDraftFn({ data: input }),
+  onSuccess: () => qc.invalidateQueries({ queryKey: ['invoices'] }),
+})
+
+// send — number minted transactionally (ADR-009); immutable once sent
+const send = useMutation({
+  mutationFn: (input: z.infer<typeof invoiceSendSchema>) =>
+    sendInvoiceFn({ data: input }),
+  onSuccess: () => {
+    qc.invalidateQueries({ queryKey: ['invoices'] })
+    qc.invalidateQueries({ queryKey: ['invoice', input.invoiceId] })
+  },
+})
+```
+
+Captured draft — regime + rate snapshotted, number NULL, totals computed:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": 1,
+    "billingPeriod": "2026-12-01",
+    "invoiceNumber": null,
+    "status": "draft",
+    "vatRegime": "nl_21",
+    "vatRate": "21.00",
+    "totalExVat": "2790.00",
+    "vat": "585.90",
+    "total": "3375.90",
+    "lines": [
+      {
+        "kind": "retainer",
+        "hours": null,
+        "rate": null,
+        "amount": "2500.00",
+        "costId": null
+      },
+      {
+        "kind": "overflow",
+        "hours": "2.00",
+        "rate": "85.00",
+        "amount": "170.00",
+        "costId": null
+      },
+      {
+        "kind": "reimbursable_cost",
+        "hours": null,
+        "rate": null,
+        "amount": "120.00",
+        "costId": 1
+      }
+    ]
+  }
+}
+```
+
+Captured — send mints the number, and the double-send refusal:
+
+```json
+{ "ok": true, "data": { "invoiceNumber": "2026-001", "status": "sent", "issuedAt": "2026-12-30", … } }
+{ "ok": false, "error": { "code": "domain", "message": "invoice 1 is already sent" } }
+```
+
+Render `totalExVat` / `vat` / `total` from these envelopes — never compute in
+the component.
