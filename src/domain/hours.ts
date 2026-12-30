@@ -86,6 +86,11 @@ export function billingPeriodStart(period: BillingPeriod): string {
   return periodBounds(period).start
 }
 
+/** The true last day of the period month — Feb/leap-year/30-day safe (queries use this, never a hardcoded `-31`). */
+export function billingPeriodEnd(period: BillingPeriod): string {
+  return periodBounds(period).end
+}
+
 export function classifyHours(
   entries: HoursEntry[],
   engagement: EngagementHoursTerms,
