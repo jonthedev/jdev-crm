@@ -63,10 +63,15 @@ export const engagementUpdateSchema = z.object({
 export const hoursEntryCreateSchema = z.object({
   engagementId: z.number().int(),
   date: isoDateSchema,
-  hours: moneySchema.refine(
-    (value) => Number(value) > 0,
-    'hours must be positive',
-  ),
+  // boundary rule + DB CHECKs (hours_entries_positive,
+  // hours_entries_hours_max): must be > 0 and ≤ 24 — there are only 24
+  // hours in a day; a week of work is per-day entries, not one big entry
+  hours: moneySchema
+    .refine((value) => Number(value) > 0, 'hours must be positive')
+    .refine(
+      (value) => Number(value) <= 24,
+      'hours must be at most 24 in a day',
+    ),
   kind: z.enum(['billable', 'gift']),
   note: z.string().nullish(),
 })

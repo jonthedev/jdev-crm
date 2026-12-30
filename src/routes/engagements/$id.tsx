@@ -404,13 +404,17 @@ function HoursTrackerPage() {
           </div>
           <div>
             <label htmlFor="hours-hours" className="block text-sm font-medium">
-              Hours
+              Hours{' '}
+              <span className="font-normal text-neutral-500">
+                (worked on this date — per day, max 24)
+              </span>
             </label>
             <input
               id="hours-hours"
               type="number"
-              step="0.01"
-              min="0.01"
+              step="any"
+              min="0"
+              max="24"
               required
               value={form.hours}
               onChange={(event) =>

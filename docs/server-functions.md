@@ -91,11 +91,15 @@ Error cases: `validation`; `conflict` on delete when hours entries exist.
 const hoursEntryCreateSchema = z.object({
   engagementId: z.number().int(),
   date: isoDateSchema,
-  // boundary rule + DB CHECK (hours_entries_positive): must be > 0
-  hours: moneySchema.refine(
-    (value) => Number(value) > 0,
-    'hours must be positive',
-  ),
+  // boundary rule + DB CHECKs (hours_entries_positive,
+  // hours_entries_hours_max): must be > 0 and ≤ 24 — one entry is one
+  // calendar day; a week is logged as per-day entries
+  hours: moneySchema
+    .refine((value) => Number(value) > 0, 'hours must be positive')
+    .refine(
+      (value) => Number(value) <= 24,
+      'hours must be at most 24 in a day',
+    ),
   kind: z.enum(['billable', 'gift']), // intent only — ADR-012
   note: z.string().nullish(),
 })
