@@ -27,7 +27,7 @@ type ClientRow = Extract<
 type HoursRow = Extract<
   Awaited<ReturnType<typeof listHoursFn>>,
   { ok: true }
->['data'][number]
+>['data']['entries'][number]
 
 interface HoursForm {
   date: string
@@ -193,7 +193,7 @@ function HoursTrackerPage() {
   const clients: ClientRow[] =
     clientsQuery.data && clientsQuery.data.ok ? clientsQuery.data.data : []
   const entries: HoursRow[] =
-    hoursQuery.data && hoursQuery.data.ok ? hoursQuery.data.data : []
+    hoursQuery.data && hoursQuery.data.ok ? hoursQuery.data.data.entries : []
   const engagement = engagements.find((row) => row.id === engagementId)
 
   // Day totals for the calendar — display rollup of returned rows (not money).
@@ -344,6 +344,17 @@ function HoursTrackerPage() {
         </Link>
       </nav>
 
+      {hoursQuery.data?.ok &&
+        hoursQuery.data.data.warnings.map((warning) => (
+          <p
+            key={warning}
+            className="mt-4 text-sm text-amber-700"
+            role="status"
+          >
+            {warning}
+          </p>
+        ))}
+
       <table className="mt-4 w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">
           Calendar for {monthLabel(month)} — click a day to log its hours
@@ -492,12 +503,6 @@ function HoursTrackerPage() {
             {createError.message}
           </p>
         )}
-        {createMutation.data?.ok &&
-          createMutation.data.data.warnings.length > 0 && (
-            <p className="mt-2 text-sm text-amber-700" role="status">
-              {createMutation.data.data.warnings.join(' ')}
-            </p>
-          )}
         <form
           className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
           onSubmit={(event) => {
