@@ -114,6 +114,10 @@ Correction convention (v1, intentional): entries are fixed by delete +
 re-create — no update function. An update lands when editing hurts (pull rule);
 confirmed at the Stage 4 review.
 
+Error cases: `domain` when the entry date falls outside the engagement term
+(`assertHoursWithinTerm`, ADR-017) — "hours date … precedes/follows …";
+`not_found` when the engagement does not exist.
+
 ## Entity: costs (`src/functions/costs.ts`)
 
 | Function                          | Method | Validator               | Returns                | Wraps                           |
@@ -148,14 +152,15 @@ Error cases: `conflict` on delete of a cost already on an invoice line
 
 ## Entity: invoices (`src/functions/invoices.ts`)
 
-| Function               | Method | Validator                  | Returns                              | Wraps                                    |
-| ---------------------- | ------ | -------------------------- | ------------------------------------ | ---------------------------------------- |
-| `createInvoiceDraftFn` | POST   | `invoiceDraftCreateSchema` | draft + lines + earnings             | `assembleInvoice` → `createDraftInvoice` |
-| `listInvoicesFn`       | GET    | `clientIdQuerySchema`      | rows + `clientName`                  | `listInvoices`                           |
-| `getInvoiceFn`         | GET    | `invoiceSendSchema`        | invoice + lines + earnings           | `getInvoice`                             |
-| `sendInvoiceFn`        | POST   | `invoiceSendSchema`        | sent row (number, status, issued_at) | `sendInvoice`                            |
-| `recordInvoiceSentFn`  | POST   | `invoiceRecordSentSchema`  | sent row (Wise number, issued_at)    | `recordInvoiceSent`                      |
-| `markInvoicePaidFn`    | POST   | `markInvoicePaidSchema`    | paid row (paid_at)                   | `markInvoicePaid`                        |
+| Function                 | Method | Validator                  | Returns                                                   | Wraps                                    |
+| ------------------------ | ------ | -------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| `createInvoiceDraftFn`   | POST   | `invoiceDraftCreateSchema` | draft + lines + earnings                                  | `assembleInvoice` → `createDraftInvoice` |
+| `listInvoicesFn`         | GET    | `clientIdQuerySchema`      | rows + `clientName`                                       | `listInvoices`                           |
+| `getInvoiceFn`           | GET    | `invoiceSendSchema`        | invoice + lines + earnings                                | `getInvoice`                             |
+| `sendInvoiceFn`          | POST   | `invoiceSendSchema`        | sent row (number, status, issued_at)                      | `sendInvoice`                            |
+| `recordInvoiceSentFn`    | POST   | `invoiceRecordSentSchema`  | sent row (Wise number, issued_at)                         | `recordInvoiceSent`                      |
+| `markInvoicePaidFn`      | POST   | `markInvoicePaidSchema`    | paid row (paid_at)                                        | `markInvoicePaid`                        |
+| `listDraftablePeriodsFn` | GET    | none                       | per engagement: months with billable hours + drafted flag | `listDraftablePeriods`                   |
 
 ```ts
 const invoiceDraftCreateSchema = z.object({
@@ -197,6 +202,12 @@ Behavior notes:
   computed by the tested `setAside`) — the UI renders these, never computes.
   Reimbursable lines carry `costDescription` (read-side join) for the Wise
   worksheet.
+- `listDraftablePeriodsFn` (key `['invoices', 'draftable']`) is the
+  "what's unbilled" read: per engagement, the months holding billable
+  hours (server-computed sums, gifts excluded) and whether that client +
+  period already carries an invoice (ADR-013 one-per-period). Every
+  `['invoices']` prefix invalidation refreshes it — hours, engagement, and
+  invoice mutations all do.
 - `sendInvoiceFn` mints the number transactionally: advisory lock on the issue
   year → `nextInvoiceSequence` (throws on gaps/corruption) → status flip with a
   re-check. Gapless, unique, `YYYY-NNN` (ADR-009). Sent invoices are immutable
@@ -220,6 +231,7 @@ Cache keys — hierarchical, stable, one pattern:
 ['hours', engagementId, YYYY-MM]  → listHoursFn
 ['costs'] / ['costs', clientId]   → listCostsFn
 ['invoices'] / ['invoices', clientId] → listInvoicesFn
+['invoices', 'draftable']     → listDraftablePeriodsFn
 ['invoice', id]                   → getInvoiceFn
 ```
 

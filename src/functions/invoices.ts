@@ -24,6 +24,7 @@ import { AppError, toResult } from './errors.ts'
 import {
   createDraftInvoice,
   getInvoice,
+  listDraftablePeriods,
   listInvoices,
   markInvoicePaid,
   recordInvoiceSent,
@@ -161,6 +162,16 @@ export const markInvoicePaidFn = createServerFn({ method: 'POST' })
       return markInvoicePaid(input.invoiceId, input.paidAt)
     }),
   )
+
+/**
+ * The "what's unbilled" read (flow pass): per engagement, the months holding
+ * billable hours and whether that client+period is already invoiced. Cache
+ * key `['invoices', 'draftable']` — covered by every `['invoices']` prefix
+ * invalidation in the map.
+ */
+export const listDraftablePeriodsFn = createServerFn({
+  method: 'GET',
+}).handler(() => toResult(listDraftablePeriods))
 
 /**
  * Draft → sent: gapless number minted transactionally (ADR-009), factuurdatum

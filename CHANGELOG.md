@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wise entry worksheet on the draft detail: each Wise form field with its exact value (line items as qty 1 × amount, per-regime tax instruction, reverse-charge note with the client VAT ID, verification total)
 - `recordInvoiceSentFn` (Wise number + issue date, draft → sent) and `markInvoicePaidFn` (paid date, sent → paid) — lane B's status flow; duplicate Wise numbers refuse as `conflict`, re-recording refuses as `domain`
 - `getInvoiceFn` returns `costDescription` on reimbursable lines (read-side join) and the earnings fields `setAsidePct` / `setAside` / `netAfterSetAside`
+- Flow pass — calendar tracker: the hours tracker renders a Monday-first month grid; in-term days are clickable (out-of-term days muted), each cell shows the day's billable and gift totals, the picked day pre-fills the entry form and the date stays sticky after logging, and the form's date bounds mirror the engagement term
+- Flow pass — "Ready to invoice": the invoice form's client/engagement/year/month pickers are replaced by the data itself — each engagement's months holding billable hours (server-computed, gifts excluded) with an invoiced flag, one click to assemble (`listDraftablePeriodsFn`, key `['invoices', 'draftable']`)
+- Flow pass — term guard: hours dated outside the engagement term are refused server-side (`assertHoursWithinTerm`, table-tested) with a domain error naming the boundary
 
 ### Changed
 
