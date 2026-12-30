@@ -78,6 +78,9 @@ export function toErrorPayload(error: unknown): ErrorPayload {
       message: 'that record is referenced by other records',
     }
   }
+  if (pgCode === '23514') {
+    return { code: 'domain', message: 'a data rule refused that value' }
+  }
   console.error('[server-function] internal error', error)
   return { code: 'internal', message: 'internal error' }
 }

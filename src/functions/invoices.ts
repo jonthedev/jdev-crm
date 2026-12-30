@@ -11,6 +11,7 @@ import {
   invoiceDraftCreateSchema,
   invoiceSendSchema,
   clientIdQuerySchema,
+  passInput,
 } from './schemas.ts'
 import { AppError, toResult } from './errors.ts'
 import {
@@ -29,8 +30,9 @@ import { listUnbilledReimbursableCosts } from '../db/queries/costs.ts'
  * retainer/overflow rates, and reimbursable-cost amounts are loaded from the
  * books; the UI renders whatever totals come back.
  */
-export const createInvoiceDraftFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const createInvoiceDraftFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const input = invoiceDraftCreateSchema.parse(data)
 
@@ -67,32 +69,35 @@ export const createInvoiceDraftFn = createServerFn({ method: 'POST' }).handler(
       })
       return createDraftInvoice(draft)
     }),
-)
+  )
 
-export const listInvoicesFn = createServerFn({ method: 'GET' }).handler(
-  ({ data }) =>
+export const listInvoicesFn = createServerFn({ method: 'GET' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { clientId } = clientIdQuerySchema.parse(data)
       return listInvoices(clientId)
     }),
-)
+  )
 
-export const getInvoiceFn = createServerFn({ method: 'GET' }).handler(
-  ({ data }) =>
+export const getInvoiceFn = createServerFn({ method: 'GET' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { invoiceId } = invoiceSendSchema.parse(data)
       return getInvoice(invoiceId)
     }),
-)
+  )
 
 /**
  * Draft → sent: gapless number minted transactionally (ADR-009), factuurdatum
  * = send date. Immutable once sent — corrections are credit invoices.
  */
-export const sendInvoiceFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const sendInvoiceFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { invoiceId } = invoiceSendSchema.parse(data)
       return sendInvoice(invoiceId)
     }),
-)
+  )

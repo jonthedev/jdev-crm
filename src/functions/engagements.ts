@@ -9,6 +9,7 @@ import {
   engagementCreateSchema,
   engagementUpdateSchema,
   idSchema,
+  passInput,
 } from './schemas.ts'
 import { toResult } from './errors.ts'
 import {
@@ -20,28 +21,31 @@ import {
   closeEngagement,
 } from '../db/queries/engagements.ts'
 
-export const listEngagementsFn = createServerFn({ method: 'GET' }).handler(
-  ({ data }) =>
+export const listEngagementsFn = createServerFn({ method: 'GET' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id } = idSchema.parse(data)
       return listEngagements(id)
     }),
-)
+  )
 
 export const listAllEngagementsFn = createServerFn({ method: 'GET' }).handler(
   () => toResult(listAllEngagements),
 )
 
-export const getEngagementFn = createServerFn({ method: 'GET' }).handler(
-  ({ data }) =>
+export const getEngagementFn = createServerFn({ method: 'GET' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id } = idSchema.parse(data)
       return getEngagement(id)
     }),
-)
+  )
 
-export const createEngagementFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const createEngagementFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const input = engagementCreateSchema.parse(data)
       return createEngagement({
@@ -54,10 +58,11 @@ export const createEngagementFn = createServerFn({ method: 'POST' }).handler(
         endedAt: input.endedAt ?? null,
       })
     }),
-)
+  )
 
-export const closeEngagementFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const closeEngagementFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id, ...patch } = engagementUpdateSchema.parse(data)
       return closeEngagement(id, {
@@ -66,12 +71,13 @@ export const closeEngagementFn = createServerFn({ method: 'POST' }).handler(
         active: patch.active,
       })
     }),
-)
+  )
 
-export const deleteEngagementFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const deleteEngagementFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id } = idSchema.parse(data)
       return deleteEngagement(id)
     }),
-)
+  )
