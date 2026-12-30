@@ -81,11 +81,11 @@ Error cases: `validation`; `conflict` on delete when hours entries exist.
 
 ## Entity: hours (`src/functions/hours.ts`)
 
-| Function             | Method | Validator                | Returns                  | Wraps              |
-| -------------------- | ------ | ------------------------ | ------------------------ | ------------------ |
-| `listHoursFn`        | GET    | `hoursListSchema`        | rows, date-ordered       | `listHours`        |
-| `createHoursEntryFn` | POST   | `hoursEntryCreateSchema` | created row + `warnings` | `createHoursEntry` |
-| `deleteHoursEntryFn` | POST   | `idOnlyDeleteSchema`     | deleted `{ id }`         | `deleteHoursEntry` |
+| Function             | Method | Validator                | Returns                         | Wraps              |
+| -------------------- | ------ | ------------------------ | ------------------------------- | ------------------ |
+| `listHoursFn`        | GET    | `hoursListSchema`        | rows + `warnings`, date-ordered | `listHours`        |
+| `createHoursEntryFn` | POST   | `hoursEntryCreateSchema` | created row                     | `createHoursEntry` |
+| `deleteHoursEntryFn` | POST   | `idOnlyDeleteSchema`     | deleted `{ id }`                | `deleteHoursEntry` |
 
 ```ts
 const hoursEntryCreateSchema = z.object({
@@ -119,12 +119,26 @@ Error cases: `domain` when the entry date falls outside the engagement term
 `domain` when the entry breaches the client's day cap (ADR-014, wired at
 entry: the Mon–Sun week's worked days across all the client's engagements,
 gifts included, vs `clients.max_days_per_week`) — "day cap exceeded: …";
-`domain` when the period is frozen — a draft or later invoice covers the
-entry's client + month (ADR-013), and the message names the escape (delete
-the draft to correct, credit invoices for sent periods); `not_found` when
-the engagement does not exist. At exactly the cap the entry is created and
-the row carries `warnings: string[]` (empty otherwise) — the tracker
-renders it as an amber notice.
+`domain` when the period is frozen by a DRAFT covering the entry's client +
+month (ADR-013) — "delete the draft first, then correct the hours and
+re-assemble"; sent/paid periods freeze deletions only ("corrections are
+credit invoices", ADR-009) — additions are recorded and warned at read;
+`not_found` when the engagement does not exist.
+
+`listHoursFn` returns `entries` plus `warnings` — the period's state
+surfaced at read, persistent on the tracker:
+
+- covered pool exceeded: the month's billable hours exceed
+  `coveredHoursMo` — it reports the overflow hours and the signed overflow
+  rate (computed by `classifyHours`; pay-as-you-go engagements skip it).
+- day-cap weeks at or over the cap: Mon–Sun weeks overlapping the month
+  (adjacent months fetched so straddling weeks evaluate complete) —
+  "week of YYYY-MM-DD: N client-days equals/exceeds the cap".
+- the month is covered by a sent/paid invoice: hours recorded there
+  appear on no invoice (corrections are credit invoices, ADR-009).
+
+All warnings are computed server-side (exact cents via `parseMoney`, caps
+via `checkDayCap`) — the UI renders them, never computes.
 
 ## Entity: costs (`src/functions/costs.ts`)
 
