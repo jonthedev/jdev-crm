@@ -8,6 +8,7 @@ import {
   hoursEntryCreateSchema,
   hoursListSchema,
   idOnlyDeleteSchema,
+  passInput,
 } from './schemas.ts'
 import { toResult } from './errors.ts'
 import {
@@ -16,8 +17,9 @@ import {
   listHours,
 } from '../db/queries/hours.ts'
 
-export const listHoursFn = createServerFn({ method: 'GET' }).handler(
-  ({ data }) =>
+export const listHoursFn = createServerFn({ method: 'GET' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const query = hoursListSchema.parse(data)
       return listHours(query.engagementId, {
@@ -25,10 +27,11 @@ export const listHoursFn = createServerFn({ method: 'GET' }).handler(
         month: query.month,
       })
     }),
-)
+  )
 
-export const createHoursEntryFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const createHoursEntryFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const input = hoursEntryCreateSchema.parse(data)
       return createHoursEntry({
@@ -39,12 +42,13 @@ export const createHoursEntryFn = createServerFn({ method: 'POST' }).handler(
         note: input.note ?? null,
       })
     }),
-)
+  )
 
-export const deleteHoursEntryFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const deleteHoursEntryFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id } = idOnlyDeleteSchema.parse(data)
       return deleteHoursEntry(id)
     }),
-)
+  )
