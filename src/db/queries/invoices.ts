@@ -252,6 +252,38 @@ export async function listDraftablePeriods(): Promise<DraftablePeriod[]> {
 }
 
 /**
+ * Drafts are working documents — deletable until sent. Sent invoices are
+ * permanent (ADR-009): refused here, corrected by credit invoices. Deleting
+ * a draft cascades its lines and releases the period's freeze.
+ */
+export async function deleteInvoiceDraft(id: number) {
+  const invoicesFound = await getDb()
+    .select()
+    .from(invoices)
+    .where(eq(invoices.id, id))
+  if (invoicesFound.length === 0) {
+    throw new AppError('not_found', `invoice ${id} does not exist`)
+  }
+  if (invoicesFound[0].status !== 'draft') {
+    throw new AppError(
+      'domain',
+      `invoice ${id} is ${invoicesFound[0].status} — sent invoices are permanent; corrections are credit invoices (ADR-009)`,
+    )
+  }
+  const deleted = await getDb()
+    .delete(invoices)
+    .where(and(eq(invoices.id, id), eq(invoices.status, 'draft')))
+    .returning({ id: invoices.id })
+  if (deleted.length === 0) {
+    throw new AppError(
+      'domain',
+      `invoice ${id} was deleted by a concurrent operation`,
+    )
+  }
+  return deleted[0]
+}
+
+/**
  * Draft → sent: the gapless number assignment (ADR-009), inside one
  * transaction. An advisory transaction lock keyed by the issue year
  * serializes concurrent senders without a counter table; numbers are minted

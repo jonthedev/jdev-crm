@@ -21,8 +21,10 @@ import {
 } from './schemas.ts'
 import { AppError, toResult } from './errors.ts'
 import {
+  coveringInvoice,
   createHoursEntry,
   deleteHoursEntry,
+  frozenMessage,
   listHours,
 } from '../db/queries/hours.ts'
 
@@ -77,12 +79,31 @@ export const createHoursEntryFn = createServerFn({ method: 'POST' })
           `day cap exceeded: ${cap.clientDays} client-days in the week of ${cap.weekStart} — the cap is ${cap.cap}`,
         )
       }
-      const warnings =
-        cap.status === 'warn'
-          ? [
-              `day cap reached: ${cap.clientDays} client-days in the week of ${cap.weekStart} equals the cap (${cap.cap}) — the next worked day would breach`,
-            ]
-          : []
+      const warnings: string[] = []
+      if (cap.status === 'warn') {
+        warnings.push(
+          `day cap reached: ${cap.clientDays} client-days in the week of ${cap.weekStart} equals the cap (${cap.cap}) — the next worked day would breach`,
+        )
+      }
+      // Period freeze (ADR-019 lane): a DRAFT covering this client + month
+      // freezes it — the escape is deleting the draft. Sent/paid periods stay
+      // frozen for deletes, but additions are recorded with a warning (the
+      // ledger reflects reality; corrections are credit invoices).
+      const covering = await coveringInvoice(
+        engagement.clientId,
+        input.date.slice(0, 7),
+      )
+      if (covering !== undefined && covering.status === 'draft') {
+        throw new AppError(
+          'domain',
+          frozenMessage(input.date.slice(0, 7), covering),
+        )
+      }
+      if (covering !== undefined) {
+        warnings.push(
+          `${input.date.slice(0, 7)} is already invoiced (${covering.invoiceNumber ?? 'no number'}, ${covering.status}) — these hours are recorded but appear on no invoice; billing them means a credit invoice or the next period's invoice`,
+        )
+      }
       return {
         ...(await createHoursEntry({
           engagementId: input.engagementId,

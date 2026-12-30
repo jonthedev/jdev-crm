@@ -112,7 +112,8 @@ function termsSummary(engagement: EngagementRow): string {
     engagement.retainerAmount === null
       ? 'pay-as-you-go'
       : `retainer ${engagement.currency} ${engagement.retainerAmount} / ${engagement.coveredHoursMo ?? '—'} h covered`
-  return `${covered} · overflow ${engagement.currency} ${engagement.overflowRate}/h · ${engagement.active ? 'active' : 'closed'}`
+  const window = `${engagement.startedAt} → ${engagement.endedAt ?? 'open'}`
+  return `${covered} · overflow ${engagement.currency} ${engagement.overflowRate}/h · ${engagement.active ? 'active' : 'closed'} · term ${window}`
 }
 
 function HoursTrackerPage() {

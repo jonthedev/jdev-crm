@@ -39,8 +39,6 @@ function check(label: string, condition: boolean): void {
   }
 }
 
-let giftEntry: { id: number } | null = null
-
 async function main(): Promise<void> {
   // -- clients ---------------------------------------------------------------
   const client = await createClient({
@@ -89,8 +87,6 @@ async function main(): Promise<void> {
     hours: '2.00',
     kind: 'gift',
     note: 'smoke gift',
-  }).then((entry) => {
-    giftEntry = entry
   })
 
   // -- costs -----------------------------------------------------------------
@@ -182,17 +178,24 @@ async function main(): Promise<void> {
   const fetchedClient = await getClient(client.id)
   check('client fetch round-trips', fetchedClient.name === 'SMOKE BV')
 
-  // -- cleanup: what the books allow (hours + engagement); the invoice is immutable --
-  await deleteHoursEntry(jan15.id)
-  await deleteHoursEntry(jan05.id)
-  if (giftEntry !== null) {
-    await deleteHoursEntry(giftEntry.id)
-  }
-  const engagementDeleted = await deleteEngagement(engagement.id).then(
+  // -- cleanup: the books hold the line — a sent period is frozen -----------
+  const hoursDeleteBlocked = await deleteHoursEntry(jan15.id).then(
+    () => false,
+    () => true,
+  )
+  check(
+    'hours delete blocked in a sent period (the period freeze)',
+    hoursDeleteBlocked,
+  )
+
+  const engagementDeleteBlocked = await deleteEngagement(engagement.id).then(
     () => true,
     () => false,
   )
-  check('engagement deleted (hours cleared first)', engagementDeleted)
+  check(
+    'engagement delete blocked (hours + invoice exist)',
+    engagementDeleteBlocked,
+  )
 
   console.log(
     failures === 0
