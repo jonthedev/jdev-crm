@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { classifyHours, billingPeriodEnd, billingPeriodStart } from './hours'
+import {
+  classifyHours,
+  HoursOutsideTermError,
+  assertHoursWithinTerm,
+  billingPeriodEnd,
+  billingPeriodStart,
+  billableHoursByMonth,
+} from './hours'
 import type { HoursEntry } from './hours'
 
 const JANUARY = { year: 2027, month: 1 }
@@ -18,6 +25,77 @@ describe('billing period bounds — the true month window (ADR-013)', () => {
 
   it('every period starts on the first of the month', () => {
     expect(billingPeriodStart(JANUARY)).toBe('2027-01-01')
+  })
+})
+
+describe('assertHoursWithinTerm — entries respect the engagement term (ADR-017)', () => {
+  const OPEN_TERM = { startedAt: '2027-01-04', endedAt: null }
+  const CLOSED_TERM = { startedAt: '2027-01-04', endedAt: '2027-06-30' }
+
+  it('accepts the start date, the end date, and anything between (open-ended)', () => {
+    expect(() => assertHoursWithinTerm('2027-01-04', OPEN_TERM)).not.toThrow()
+    expect(() => assertHoursWithinTerm('2027-03-15', OPEN_TERM)).not.toThrow()
+    expect(() => assertHoursWithinTerm('2027-06-30', CLOSED_TERM)).not.toThrow()
+  })
+
+  it('refuses dates before the start with the reason', () => {
+    expect(() => assertHoursWithinTerm('2027-01-02', OPEN_TERM)).toThrow(
+      HoursOutsideTermError,
+    )
+    expect(() => assertHoursWithinTerm('2027-01-02', OPEN_TERM)).toThrow(
+      /precedes the engagement start 2027-01-04/,
+    )
+  })
+
+  it('refuses dates after the end with the reason', () => {
+    expect(() => assertHoursWithinTerm('2027-07-01', CLOSED_TERM)).toThrow(
+      HoursOutsideTermError,
+    )
+    expect(() => assertHoursWithinTerm('2027-07-01', CLOSED_TERM)).toThrow(
+      /follows the engagement end 2027-06-30/,
+    )
+  })
+
+  it('throws on invalid dates (caller bug, never skips)', () => {
+    expect(() => assertHoursWithinTerm('nope', OPEN_TERM)).toThrow(
+      /invalid entry date/,
+    )
+    expect(() =>
+      assertHoursWithinTerm('2027-01-05', { startedAt: 'nope', endedAt: null }),
+    ).toThrow(/invalid entry date/)
+  })
+})
+
+describe('billableHoursByMonth — the draftable-period read (ADR-013)', () => {
+  it('groups billable hours by month, oldest first, summing exactly', () => {
+    const months = billableHoursByMonth([
+      { date: '2027-01-05', hours: '8.00', kind: 'billable' },
+      { date: '2027-01-06', hours: '7.5', kind: 'billable' },
+      { date: '2026-12-15', hours: '4.25', kind: 'billable' },
+    ])
+    expect(months).toEqual([
+      { year: 2026, month: 12, hours: '4.25' },
+      { year: 2027, month: 1, hours: '15.50' },
+    ])
+  })
+
+  it('excludes gifts — logged honestly, never billable (ADR-012)', () => {
+    const months = billableHoursByMonth([
+      { date: '2027-01-10', hours: '2.00', kind: 'gift' },
+    ])
+    expect(months).toEqual([])
+  })
+
+  it('returns nothing for no entries', () => {
+    expect(billableHoursByMonth([])).toEqual([])
+  })
+
+  it('throws on non-positive hours — invalid data never skips', () => {
+    expect(() =>
+      billableHoursByMonth([
+        { date: '2027-01-05', hours: '0.00', kind: 'billable' },
+      ]),
+    ).toThrow(/must be positive/)
   })
 })
 

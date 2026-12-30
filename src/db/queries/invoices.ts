@@ -1,13 +1,21 @@
 import { and, asc, desc, eq, isNotNull, like, sql } from 'drizzle-orm'
 
 import { getDb } from '../index.ts'
-import { clients, costs, invoiceLines, invoices } from '../schema.ts'
+import {
+  clients,
+  costs,
+  engagements,
+  invoiceLines,
+  invoices,
+} from '../schema.ts'
 import { AppError } from '../../functions/errors.ts'
+import { billableHoursByMonth } from '../../domain/hours.ts'
 import {
   formatInvoiceNumber,
   nextInvoiceSequence,
 } from '../../domain/invoice-number.ts'
 import type { InvoiceDraft } from '../../domain/invoice-assembly.ts'
+import { listHours } from './hours.ts'
 
 /** Insert the assembled draft + its lines atomically. */
 export async function createDraftInvoice(draft: InvoiceDraft) {
@@ -161,6 +169,86 @@ export async function markInvoicePaid(id: number, paidAt: string) {
     )
   }
   return updated[0]
+}
+
+export interface DraftableMonth {
+  year: number
+  month: number
+  /** Billable hours in the month — gifts never bill (ADR-012). Server-computed. */
+  hours: string
+  /** A draft/sent invoice already exists for this client + period (ADR-013 index). */
+  drafted: boolean
+}
+
+export interface DraftablePeriod {
+  engagementId: number
+  clientId: number
+  clientName: string
+  startedAt: string
+  endedAt: string | null
+  active: boolean
+  currency: string
+  months: DraftableMonth[]
+}
+
+/**
+ * The "what's unbilled" read (flow pass): every engagement with its
+ * months-that-hold-billable-hours, flagged when that client+period already
+ * carries an invoice. Sums are computed here — the UI renders them.
+ */
+export async function listDraftablePeriods(): Promise<DraftablePeriod[]> {
+  const db = getDb()
+  const engagementRows = await db
+    .select({
+      id: engagements.id,
+      clientId: engagements.clientId,
+      clientName: clients.name,
+      startedAt: engagements.startedAt,
+      endedAt: engagements.endedAt,
+      active: engagements.active,
+      currency: engagements.currency,
+    })
+    .from(engagements)
+    .innerJoin(clients, eq(clients.id, engagements.clientId))
+    .orderBy(asc(engagements.clientId), asc(engagements.id))
+
+  const invoiceRows = await db
+    .select({
+      clientId: invoices.clientId,
+      billingPeriod: invoices.billingPeriod,
+    })
+    .from(invoices)
+  const invoiced = new Set(
+    invoiceRows.map(
+      (row) => `${row.clientId}:${row.billingPeriod.slice(0, 7)}`,
+    ),
+  )
+
+  const periods: DraftablePeriod[] = []
+  for (const engagement of engagementRows) {
+    const entries = await listHours(engagement.id)
+    const months: DraftableMonth[] = billableHoursByMonth(
+      entries.map((entry) => ({
+        date: entry.date,
+        hours: entry.hours,
+        kind: entry.kind,
+      })),
+    ).map((month) => {
+      const key = `${engagement.clientId}:${month.year}-${String(month.month).padStart(2, '0')}`
+      return { ...month, drafted: invoiced.has(key) }
+    })
+    periods.push({
+      engagementId: engagement.id,
+      clientId: engagement.clientId,
+      clientName: engagement.clientName,
+      startedAt: engagement.startedAt,
+      endedAt: engagement.endedAt,
+      active: engagement.active,
+      currency: engagement.currency,
+      months,
+    })
+  }
+  return periods
 }
 
 /**

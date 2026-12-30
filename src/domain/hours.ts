@@ -33,6 +33,75 @@ export interface BillingPeriod {
 
 export type HourClassification = 'covered' | 'overflow' | 'gift'
 
+/**
+ * Hours dated outside the engagement term — a user-facing refusal, mapped to
+ * the `domain` code at the boundary (same pattern as NothingToInvoiceError).
+ */
+export class HoursOutsideTermError extends Error {}
+
+/** The engagement's term bounds — ADR-017: terms are immutable, entries must respect them. */
+export interface EngagementTerm {
+  /** ISO date, `YYYY-MM-DD` — the term's opening bound. */
+  startedAt: string
+  /** ISO date, or null while the engagement runs open. */
+  endedAt: string | null
+}
+
+/** Hours belong inside the engagement's term — before start / after end is a bookkeeping error. */
+export function assertHoursWithinTerm(
+  date: string,
+  term: EngagementTerm,
+): void {
+  assertValidDate(date)
+  assertValidDate(term.startedAt)
+  if (term.endedAt !== null) {
+    assertValidDate(term.endedAt)
+  }
+  if (date < term.startedAt) {
+    throw new HoursOutsideTermError(
+      `hours date ${date} precedes the engagement start ${term.startedAt}`,
+    )
+  }
+  if (term.endedAt !== null && date > term.endedAt) {
+    throw new HoursOutsideTermError(
+      `hours date ${date} follows the engagement end ${term.endedAt}`,
+    )
+  }
+}
+
+export interface MonthHours {
+  year: number
+  month: number
+  /** Sum of BILLABLE hours — gifts are logged but never bill (ADR-012). */
+  hours: Money
+}
+
+/** Billable hours grouped by calendar month, oldest first — the draftable-period read (ADR-013). */
+export function billableHoursByMonth(entries: HoursEntry[]): MonthHours[] {
+  const centsByMonth = new Map<string, number>()
+  for (const entry of entries) {
+    assertValidDate(entry.date)
+    const hoursCents = parseMoney(entry.hours)
+    if (hoursCents <= 0) {
+      throw new Error(
+        `hours must be positive on ${entry.date}: ${JSON.stringify(entry.hours)}`,
+      )
+    }
+    if (entry.kind !== 'billable') {
+      continue
+    }
+    const key = entry.date.slice(0, 7)
+    centsByMonth.set(key, (centsByMonth.get(key) ?? 0) + hoursCents)
+  }
+  return [...centsByMonth.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, cents]) => ({
+      year: Number(key.slice(0, 4)),
+      month: Number(key.slice(5, 7)),
+      hours: formatMoney(cents),
+    }))
+}
+
 export interface ClassifiedEntry {
   date: string
   hours: Money

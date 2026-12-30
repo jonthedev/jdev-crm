@@ -1,25 +1,18 @@
-import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { z } from 'zod'
 
-import { listClientsFn } from '../../functions/clients.ts'
-import { listEngagementsFn } from '../../functions/engagements.ts'
 import {
   createInvoiceDraftFn,
+  listDraftablePeriodsFn,
   listInvoicesFn,
 } from '../../functions/invoices.ts'
 import type { invoiceDraftCreateSchema } from '../../functions/schemas.ts'
 
 type DraftInput = z.infer<typeof invoiceDraftCreateSchema>
 
-type EngagementRow = Extract<
-  Awaited<ReturnType<typeof listEngagementsFn>>,
-  { ok: true }
->['data'][number]
-
-type ClientRow = Extract<
-  Awaited<ReturnType<typeof listClientsFn>>,
+type DraftablePeriodRow = Extract<
+  Awaited<ReturnType<typeof listDraftablePeriodsFn>>,
   { ok: true }
 >['data'][number]
 
@@ -48,30 +41,21 @@ function monthLabel(period: string): string {
   return `${MONTH_NAMES[month - 1]} ${year}`
 }
 
+function monthLabelOf(year: number, month: number): string {
+  return `${MONTH_NAMES[month - 1]} ${year}`
+}
+
 function InvoicesIndexPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-
-  const now = new Date()
-  const [form, setForm] = useState({
-    clientId: null as number | null,
-    engagementId: null as number | null,
-    year: String(now.getFullYear()),
-    month: String(now.getMonth() + 1),
-  })
 
   const invoicesQuery = useQuery({
     queryKey: ['invoices'],
     queryFn: () => listInvoicesFn({ data: {} }),
   })
-  const clientsQuery = useQuery({
-    queryKey: ['clients'],
-    queryFn: listClientsFn,
-  })
-  const engagementsQuery = useQuery({
-    queryKey: ['engagements', form.clientId],
-    queryFn: () => listEngagementsFn({ data: { id: form.clientId ?? 0 } }),
-    enabled: form.clientId !== null,
+  const draftableQuery = useQuery({
+    queryKey: ['invoices', 'draftable'],
+    queryFn: listDraftablePeriodsFn,
   })
 
   const createMutation = useMutation({
@@ -88,32 +72,22 @@ function InvoicesIndexPage() {
     },
   })
 
-  const clients: ClientRow[] =
-    clientsQuery.data && clientsQuery.data.ok ? clientsQuery.data.data : []
-  const engagements: EngagementRow[] =
-    engagementsQuery.data && engagementsQuery.data.ok
-      ? engagementsQuery.data.data
-      : []
-
   const createError =
     createMutation.data && !createMutation.data.ok
       ? createMutation.data.error
       : null
-  const issues = new Map(
-    (createError?.issues ?? []).map((issue) => [issue.path, issue.message]),
-  )
 
-  function submit(event: React.FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    if (form.clientId === null || form.engagementId === null) {
-      return
+  const draftable: DraftablePeriodRow[] =
+    draftableQuery.data && draftableQuery.data.ok
+      ? draftableQuery.data.data
+      : []
+
+  function trackerMonth(period: DraftablePeriodRow): string {
+    const latest = period.months.at(-1)
+    if (latest !== undefined) {
+      return `${latest.year}-${String(latest.month).padStart(2, '0')}`
     }
-    createMutation.mutate({
-      clientId: form.clientId,
-      engagementId: form.engagementId,
-      year: Number(form.year),
-      month: Number(form.month),
-    })
+    return period.startedAt.slice(0, 7)
   }
 
   return (
@@ -183,7 +157,7 @@ function InvoicesIndexPage() {
             {(invoicesQuery.data?.data ?? []).length === 0 && (
               <tr>
                 <td colSpan={6} className="py-4 text-neutral-500">
-                  No invoices yet — assemble the first draft below.
+                  No invoices yet — draft the first one below.
                 </td>
               </tr>
             )}
@@ -191,186 +165,96 @@ function InvoicesIndexPage() {
         </table>
       )}
 
-      {clientsQuery.data && clientsQuery.data.ok && (
-        <section className="mt-10 border-t border-neutral-200 pt-6">
-          <h2 className="text-lg font-semibold">New invoice draft</h2>
-          <p className="mt-1 text-sm text-neutral-500">
-            The server assembles lines, BTW and totals from the books — create
-            it at month-end, after the hours are in.
+      <section className="mt-10 border-t border-neutral-200 pt-6">
+        <h2 className="text-lg font-semibold">Ready to invoice</h2>
+        <p className="mt-1 text-sm text-neutral-500">
+          Months holding billable hours, per engagement — the server assembles
+          lines, BTW and totals; you cannot pick an empty period.
+        </p>
+        {createError !== null && (
+          <p className="mt-2 text-sm text-red-700" role="alert">
+            {createError.message}
           </p>
-          {createError !== null && createError.code !== 'validation' && (
-            <p className="mt-2 text-sm text-red-700" role="alert">
-              {createError.message}
-            </p>
-          )}
-          {clients.length === 0 ? (
-            <p className="mt-4 text-neutral-500">
-              No clients yet —{' '}
-              <Link to="/clients" className="text-blue-700 underline">
-                add a client
-              </Link>{' '}
-              first.
-            </p>
-          ) : (
-            <form
-              className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
-              onSubmit={submit}
-            >
-              <div>
-                <label
-                  htmlFor="invoice-client"
-                  className="block text-sm font-medium"
-                >
-                  Client
-                </label>
-                <select
-                  id="invoice-client"
-                  required
-                  value={form.clientId === null ? '' : String(form.clientId)}
-                  onChange={(event) => {
-                    const nextId = Number.parseInt(event.target.value, 10)
-                    setForm((current) => ({
-                      ...current,
-                      clientId: Number.isInteger(nextId) ? nextId : null,
-                      engagementId: null,
-                    }))
-                  }}
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                >
-                  <option value="" disabled>
-                    Select a client…
-                  </option>
-                  {clients.map((client) => (
-                    <option key={client.id} value={String(client.id)}>
-                      {client.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError field="clientId" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="invoice-engagement"
-                  className="block text-sm font-medium"
-                >
-                  Engagement
-                </label>
-                <select
-                  id="invoice-engagement"
-                  required
-                  value={
-                    form.engagementId === null ? '' : String(form.engagementId)
-                  }
-                  onChange={(event) => {
-                    const nextId = Number.parseInt(event.target.value, 10)
-                    setForm((current) => ({
-                      ...current,
-                      engagementId: Number.isInteger(nextId) ? nextId : null,
-                    }))
-                  }}
-                  disabled={form.clientId === null}
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1 disabled:bg-neutral-100"
-                >
-                  <option value="" disabled>
-                    {form.clientId === null
-                      ? 'Pick a client first…'
-                      : 'Select an engagement…'}
-                  </option>
-                  {engagements.map((engagement) => (
-                    <option key={engagement.id} value={String(engagement.id)}>
-                      #{engagement.id} · started {engagement.startedAt} ·{' '}
-                      {engagement.active ? 'active' : 'closed'}
-                    </option>
-                  ))}
-                </select>
-                <FieldError field="engagementId" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="invoice-year"
-                  className="block text-sm font-medium"
-                >
-                  Year
-                </label>
-                <input
-                  id="invoice-year"
-                  type="number"
-                  step="1"
-                  min="2000"
-                  max="2100"
-                  required
-                  value={form.year}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      year: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                />
-                <FieldError field="year" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="invoice-month"
-                  className="block text-sm font-medium"
-                >
-                  Month{' '}
-                  <span className="font-normal text-neutral-500">
-                    (the month the work was done)
-                  </span>
-                </label>
-                <select
-                  id="invoice-month"
-                  required
-                  value={form.month}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      month: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                >
-                  {MONTH_NAMES.map((name, index) => (
-                    <option key={name} value={String(index + 1)}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError field="month" issues={issues} />
-              </div>
-              <div className="flex gap-2 sm:col-span-2">
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="rounded bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-50"
-                >
-                  {createMutation.isPending ? 'Assembling…' : 'Assemble draft'}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
-      )}
-    </main>
-  )
-}
+        )}
 
-function FieldError({
-  field,
-  issues,
-}: {
-  field: string
-  issues: Map<string, string>
-}) {
-  const message = issues.get(field)
-  if (message === undefined) {
-    return null
-  }
-  return (
-    <p className="mt-1 text-sm text-red-700" role="alert">
-      {message}
-    </p>
+        {draftableQuery.isLoading ? (
+          <p className="mt-4">Loading…</p>
+        ) : draftableQuery.data && !draftableQuery.data.ok ? (
+          <p className="mt-4 text-red-700" role="alert">
+            {draftableQuery.data.error.message}
+          </p>
+        ) : draftable.length === 0 ? (
+          <p className="mt-4 text-neutral-500">
+            No engagements yet —{' '}
+            <Link to="/engagements" className="text-blue-700 underline">
+              add one
+            </Link>{' '}
+            first.
+          </p>
+        ) : (
+          draftable.map((period) => (
+            <section key={period.engagementId} className="mt-6 first:mt-4">
+              <h3 className="font-semibold">
+                {period.clientName} — #{period.engagementId}
+                <span className="ml-2 font-normal text-sm text-neutral-500">
+                  {period.active ? 'active' : 'closed'} · term{' '}
+                  {period.startedAt}
+                  {period.endedAt === null ? ' → open' : ` → ${period.endedAt}`}
+                </span>
+              </h3>
+              {period.months.length === 0 ? (
+                <p className="mt-1 text-sm text-neutral-500">
+                  No billable hours yet —{' '}
+                  <Link
+                    to="/engagements/$id"
+                    params={{ id: String(period.engagementId) }}
+                    search={{ month: trackerMonth(period) }}
+                    className="text-blue-700 underline"
+                  >
+                    log them on the tracker
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <ul className="mt-2">
+                  {period.months.map((month) => (
+                    <li
+                      key={`${month.year}-${month.month}`}
+                      className="flex items-center justify-between border-b border-neutral-200 py-2 text-sm"
+                    >
+                      <span>
+                        {monthLabelOf(month.year, month.month)} ·{' '}
+                        <strong>{month.hours}</strong> h billable
+                      </span>
+                      {month.drafted ? (
+                        <span className="text-neutral-500">invoiced ✓</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={createMutation.isPending}
+                          onClick={() =>
+                            createMutation.mutate({
+                              clientId: period.clientId,
+                              engagementId: period.engagementId,
+                              year: month.year,
+                              month: month.month,
+                            })
+                          }
+                          className="rounded bg-neutral-900 px-3 py-1 font-medium text-white disabled:opacity-50"
+                        >
+                          {createMutation.isPending
+                            ? 'Assembling…'
+                            : 'Draft it'}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))
+        )}
+      </section>
+    </main>
   )
 }

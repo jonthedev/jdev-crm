@@ -91,6 +91,22 @@ function monthOfDate(date: string): string {
   return date.slice(0, 7)
 }
 
+/** Calendar grid for the month: Monday-first (the day-cap week), null = blank cell. */
+function calendarCells(month: string): (string | null)[] {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const first = new Date(Date.UTC(year, monthNumber - 1, 1))
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
+  const lead = (first.getUTCDay() + 6) % 7
+  const cells: (string | null)[] = Array.from({ length: lead }, () => null)
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push(`${month}-${String(day).padStart(2, '0')}`)
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push(null)
+  }
+  return cells
+}
+
 function termsSummary(engagement: EngagementRow): string {
   const covered =
     engagement.retainerAmount === null
@@ -134,7 +150,9 @@ function HoursTrackerPage() {
       }
       queryClient.invalidateQueries({ queryKey: ['hours', engagementId] })
       queryClient.invalidateQueries({ queryKey: ['invoices'] })
-      setForm({ ...EMPTY_FORM })
+      // Keep the date sticky — the calendar-driven loop is click → hours →
+      // submit, click the next day.
+      setForm((current) => ({ ...EMPTY_FORM, date: current.date }))
       // The entry belongs to its date's month — follow it there so it shows.
       if (monthOfDate(input.date) !== month) {
         navigate({
@@ -167,6 +185,35 @@ function HoursTrackerPage() {
   const entries: HoursRow[] =
     hoursQuery.data && hoursQuery.data.ok ? hoursQuery.data.data : []
   const engagement = engagements.find((row) => row.id === engagementId)
+
+  // Day totals for the calendar — display rollup of returned rows (not money).
+  const dayTotals = new Map<string, { billable: number; gift: number }>()
+  for (const entry of entries) {
+    const cents = Math.round(Number(entry.hours) * 100)
+    const current = dayTotals.get(entry.date) ?? { billable: 0, gift: 0 }
+    if (entry.kind === 'gift') {
+      current.gift += cents
+    } else {
+      current.billable += cents
+    }
+    dayTotals.set(entry.date, current)
+  }
+
+  const weeks: (string | null)[][] = []
+  const cells = calendarCells(month)
+  for (let index = 0; index < cells.length; index += 7) {
+    weeks.push(cells.slice(index, index + 7))
+  }
+
+  function inTerm(date: string): boolean {
+    if (engagement === undefined) {
+      return true // unknown engagement — the server guard still refuses
+    }
+    return (
+      date >= engagement.startedAt &&
+      (engagement.endedAt === null || date <= engagement.endedAt)
+    )
+  }
 
   function clientName(clientId: number): string {
     const client = clients.find((row) => row.id === clientId)
@@ -287,6 +334,71 @@ function HoursTrackerPage() {
         </Link>
       </nav>
 
+      <table className="mt-4 w-full table-fixed border-collapse text-sm">
+        <caption className="sr-only">
+          Calendar for {monthLabel(month)} — click a day to log its hours
+        </caption>
+        <thead>
+          <tr className="border-b border-neutral-300">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+              <th
+                key={day}
+                scope="col"
+                className="py-1 text-center text-xs font-medium text-neutral-500"
+              >
+                {day}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week, weekIndex) => (
+            <tr key={weekIndex}>
+              {week.map((date, dayIndex) => (
+                <td
+                  key={dayIndex}
+                  className="border border-neutral-200 p-0 align-top"
+                >
+                  {date === null ? null : inTerm(date) ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((current) => ({ ...current, date }))
+                      }
+                      className="flex min-h-16 w-full flex-col p-1 text-left hover:bg-neutral-100"
+                    >
+                      <span className="text-xs text-neutral-500">
+                        {Number(date.slice(8))}
+                      </span>
+                      {(dayTotals.get(date)?.billable ?? 0) > 0 && (
+                        <span className="text-sm font-semibold">
+                          {((dayTotals.get(date)?.billable ?? 0) / 100).toFixed(
+                            2,
+                          )}
+                        </span>
+                      )}
+                      {(dayTotals.get(date)?.gift ?? 0) > 0 && (
+                        <span className="text-xs text-emerald-700">
+                          {((dayTotals.get(date)?.gift ?? 0) / 100).toFixed(2)}{' '}
+                          gift
+                        </span>
+                      )}
+                    </button>
+                  ) : (
+                    <div
+                      className="flex min-h-16 w-full flex-col p-1 text-neutral-300"
+                      aria-disabled="true"
+                    >
+                      <span className="text-xs">{Number(date.slice(8))}</span>
+                    </div>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
       {deleteError !== null && (
         <p className="mt-4 text-sm text-red-700" role="alert">
           {deleteError.message}
@@ -391,6 +503,12 @@ function HoursTrackerPage() {
               id="hours-date"
               type="date"
               required
+              min={engagement === undefined ? undefined : engagement.startedAt}
+              max={
+                engagement === undefined || engagement.endedAt === null
+                  ? undefined
+                  : engagement.endedAt
+              }
               value={form.date}
               onChange={(event) =>
                 setForm((current) => ({
