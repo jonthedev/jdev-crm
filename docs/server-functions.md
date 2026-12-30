@@ -119,9 +119,12 @@ Error cases: `domain` when the entry date falls outside the engagement term
 `domain` when the entry breaches the client's day cap (ADR-014, wired at
 entry: the Mon–Sun week's worked days across all the client's engagements,
 gifts included, vs `clients.max_days_per_week`) — "day cap exceeded: …";
-`not_found` when the engagement does not exist. At exactly the cap the entry
-is created and the row carries `warnings: string[]` (empty otherwise) — the
-tracker renders it as an amber notice.
+`domain` when the period is frozen — a draft or later invoice covers the
+entry's client + month (ADR-013), and the message names the escape (delete
+the draft to correct, credit invoices for sent periods); `not_found` when
+the engagement does not exist. At exactly the cap the entry is created and
+the row carries `warnings: string[]` (empty otherwise) — the tracker
+renders it as an amber notice.
 
 ## Entity: costs (`src/functions/costs.ts`)
 
@@ -165,6 +168,7 @@ Error cases: `conflict` on delete of a cost already on an invoice line
 | `sendInvoiceFn`          | POST   | `invoiceSendSchema`        | sent row (number, status, issued_at)                      | `sendInvoice`                            |
 | `recordInvoiceSentFn`    | POST   | `invoiceRecordSentSchema`  | sent row (Wise number, issued_at)                         | `recordInvoiceSent`                      |
 | `markInvoicePaidFn`      | POST   | `markInvoicePaidSchema`    | paid row (paid_at)                                        | `markInvoicePaid`                        |
+| `deleteInvoiceDraftFn`   | POST   | `invoiceSendSchema`        | deleted `{ id }`                                          | `deleteInvoiceDraft`                     |
 | `listDraftablePeriodsFn` | GET    | none                       | per engagement: months with billable hours + drafted flag | `listDraftablePeriods`                   |
 
 ```ts
@@ -213,6 +217,14 @@ Behavior notes:
   period already carries an invoice (ADR-013 one-per-period). Every
   `['invoices']` prefix invalidation refreshes it — hours, engagement, and
   invoice mutations all do.
+- **The period freeze (flow discipline):** a draft freezes its client +
+  month — hours cannot be added or removed while it exists, so a draft can
+  never diverge from the books; sent/paid periods stay frozen permanently
+  (corrections are credit invoices, ADR-009). Both create and delete hours
+  return `domain` with the reason and the escape (delete the draft,
+  correct, re-assemble). `deleteInvoiceDraftFn` deletes drafts only —
+  sent/paid refuse ("sent invoices are permanent"); deleting cascades the
+  draft's lines and releases the freeze.
 - `sendInvoiceFn` mints the number transactionally: advisory lock on the issue
   year → `nextInvoiceSequence` (throws on gaps/corruption) → status flip with a
   re-check. Gapless, unique, `YYYY-NNN` (ADR-009). Sent invoices are immutable
@@ -242,13 +254,13 @@ Cache keys — hierarchical, stable, one pattern:
 
 Mutation → invalidation map (after a successful mutation, invalidate exactly):
 
-| Mutation                                                            | Invalidates                                                         |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| create/update/delete client                                         | `['clients']`, `['client', id]`                                     |
-| create/close/delete engagement                                      | `['engagements', clientId]`, `['invoices']` (totals react to terms) |
-| create/delete hours entry                                           | `['hours', engagementId, YYYY-MM]`, `['invoices']`                  |
-| create/update/delete cost                                           | `['costs']`, `['invoices']`                                         |
-| createInvoiceDraft, recordInvoiceSent, markInvoicePaid, sendInvoice | `['invoices']`, `['invoice', id]`                                   |
+| Mutation                                                                                | Invalidates                                                         |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| create/update/delete client                                                             | `['clients']`, `['client', id]`                                     |
+| create/close/delete engagement                                                          | `['engagements', clientId]`, `['invoices']` (totals react to terms) |
+| create/delete hours entry                                                               | `['hours', engagementId, YYYY-MM]`, `['invoices']`                  |
+| create/update/delete cost                                                               | `['costs']`, `['invoices']`                                         |
+| createInvoiceDraft, recordInvoiceSent, markInvoicePaid, deleteInvoiceDraft, sendInvoice | `['invoices']`, `['invoice', id]`                                   |
 
 ## Totals
 

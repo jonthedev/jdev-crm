@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { z } from 'zod'
 
 import type { listClientsFn } from '../../functions/clients.ts'
 import { getClientFn } from '../../functions/clients.ts'
 import {
+  deleteInvoiceDraftFn,
   getInvoiceFn,
   markInvoicePaidFn,
   recordInvoiceSentFn,
@@ -89,6 +90,7 @@ function additionalInfo(regime: string, vatId: string | null): string {
 
 function InvoiceDetailPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const { id } = Route.useParams()
   const invoiceId = Number.parseInt(id, 10)
   const validId = Number.isInteger(invoiceId) && invoiceId > 0
@@ -145,6 +147,18 @@ function InvoiceDetailPage() {
     markPaidMutation.data && !markPaidMutation.data.ok
       ? markPaidMutation.data.error
       : null
+
+  const deleteDraftMutation = useMutation({
+    mutationFn: () => deleteInvoiceDraftFn({ data: { invoiceId } }),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        return
+      }
+      queryClient.invalidateQueries({ queryKey: ['invoices'] })
+      queryClient.removeQueries({ queryKey: ['invoice', invoiceId] })
+      navigate({ to: '/invoices' })
+    },
+  })
 
   if (!validId) {
     return (
@@ -431,6 +445,34 @@ function InvoiceDetailPage() {
                       </button>
                     </div>
                   </form>
+                  <div className="mt-6 border-t border-neutral-100 pt-4">
+                    <button
+                      type="button"
+                      disabled={deleteDraftMutation.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            'Delete this draft? Its lines go with it, and the period unlocks for corrections.',
+                          )
+                        ) {
+                          deleteDraftMutation.mutate()
+                        }
+                      }}
+                      className="rounded border border-red-300 px-3 py-1 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      {deleteDraftMutation.isPending
+                        ? 'Deleting…'
+                        : 'Delete draft'}
+                      <span className="sr-only">
+                        {' '}
+                        {invoice.invoiceNumber ?? `#${invoiceId}`}
+                      </span>
+                    </button>
+                    <p className="mt-1 text-xs text-neutral-500">
+                      Drafts are working documents — deleting one frees the
+                      period for corrections, then re-assemble.
+                    </p>
+                  </div>
                 </section>
               </>
             )}

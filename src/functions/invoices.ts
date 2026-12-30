@@ -23,6 +23,7 @@ import {
 import { AppError, toResult } from './errors.ts'
 import {
   createDraftInvoice,
+  deleteInvoiceDraft,
   getInvoice,
   listDraftablePeriods,
   listInvoices,
@@ -172,6 +173,16 @@ export const markInvoicePaidFn = createServerFn({ method: 'POST' })
 export const listDraftablePeriodsFn = createServerFn({
   method: 'GET',
 }).handler(() => toResult(listDraftablePeriods))
+
+/** Drafts are working documents — deletable until sent (ADR-009). */
+export const deleteInvoiceDraftFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
+    toResult(async () => {
+      const input = invoiceSendSchema.parse(data)
+      return deleteInvoiceDraft(input.invoiceId)
+    }),
+  )
 
 /**
  * Draft → sent: gapless number minted transactionally (ADR-009), factuurdatum
