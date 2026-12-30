@@ -22,6 +22,13 @@ import type { Money } from './money.ts'
 import { computeTotals, deriveVatRegime } from './vat.ts'
 import type { VatRegime } from './vat.ts'
 
+/**
+ * Expected user-facing refusal (e.g. wrong period picked): the boundary maps
+ * this to the `domain` error code. Domain-local per ADR-010 purity — the
+ * boundary imports the domain, never the reverse.
+ */
+export class NothingToInvoiceError extends Error {}
+
 /** The BTW rate each regime bills at — rules-as-data (ADR-009/016). */
 export const VAT_RATE_BY_REGIME: Record<VatRegime, Money> = {
   nl_21: '21.00',
@@ -167,7 +174,7 @@ export function assembleInvoice(input: AssembleInvoiceInput): InvoiceDraft {
   }
 
   if (lines.length === 0) {
-    throw new Error(
+    throw new NothingToInvoiceError(
       `nothing to invoice for ${billingPeriod}: no retainer, no overflow, no reimbursable costs`,
     )
   }

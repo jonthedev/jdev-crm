@@ -6,7 +6,10 @@
 
 import { createServerFn } from '@tanstack/react-start'
 
-import { assembleInvoice } from '../domain/invoice-assembly.ts'
+import {
+  NothingToInvoiceError,
+  assembleInvoice,
+} from '../domain/invoice-assembly.ts'
 import { formatMoney, parseMoney } from '../domain/money.ts'
 import { DEFAULT_SET_ASIDE_PCT, setAside } from '../domain/set-aside.ts'
 import {
@@ -82,23 +85,33 @@ export const createInvoiceDraftFn = createServerFn({ method: 'POST' })
       })
       const unbilledCosts = await listUnbilledReimbursableCosts(client.id)
 
-      const draft = assembleInvoice({
-        clientId: client.id,
-        client: { country: client.country, vatId: client.vatId },
-        engagement: {
-          retainerAmount: engagement.retainerAmount,
-          coveredHoursMo: engagement.coveredHoursMo,
-          overflowRate: engagement.overflowRate,
-          currency: engagement.currency,
-        },
-        period: { year: input.year, month: input.month },
-        hoursEntries: hoursEntries.map((entry) => ({
-          date: entry.date,
-          hours: entry.hours,
-          kind: entry.kind,
-        })),
-        reimbursableCosts: unbilledCosts,
-      })
+      let draft
+      try {
+        draft = assembleInvoice({
+          clientId: client.id,
+          client: { country: client.country, vatId: client.vatId },
+          engagement: {
+            retainerAmount: engagement.retainerAmount,
+            coveredHoursMo: engagement.coveredHoursMo,
+            overflowRate: engagement.overflowRate,
+            currency: engagement.currency,
+          },
+          period: { year: input.year, month: input.month },
+          hoursEntries: hoursEntries.map((entry) => ({
+            date: entry.date,
+            hours: entry.hours,
+            kind: entry.kind,
+          })),
+          reimbursableCosts: unbilledCosts,
+        })
+      } catch (error) {
+        // Expected refusal (wrong period, nothing billable) — surface the real
+        // message as `domain`, not the vague `internal` default.
+        if (error instanceof NothingToInvoiceError) {
+          throw new AppError('domain', error.message)
+        }
+        throw error
+      }
       return withEarnings(await createDraftInvoice(draft))
     }),
   )

@@ -189,7 +189,9 @@ Behavior notes:
   `markInvoicePaidFn` recording `paidAt` when the money lands.
 - Re-recording a sent invoice returns `domain` ("invoice N is already sent");
   a duplicate Wise number returns `conflict` (unique index); marking paid
-  before sent returns `domain`.
+  before sent returns `domain`. Assembling an empty period (no retainer, no
+  billable hours, no unbilled costs) returns `domain` with the real message
+  — "nothing to invoice for YYYY-MM: …" — via `NothingToInvoiceError`.
 - `getInvoiceFn` enriches the shape for the earnings view: `setAsidePct`,
   `setAside`, `netAfterSetAside` (the approximation on revenue ex VAT,
   computed by the tested `setAside`) — the UI renders these, never computes.
