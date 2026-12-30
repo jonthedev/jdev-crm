@@ -81,11 +81,11 @@ Error cases: `validation`; `conflict` on delete when hours entries exist.
 
 ## Entity: hours (`src/functions/hours.ts`)
 
-| Function             | Method | Validator                | Returns            | Wraps              |
-| -------------------- | ------ | ------------------------ | ------------------ | ------------------ |
-| `listHoursFn`        | GET    | `hoursListSchema`        | rows, date-ordered | `listHours`        |
-| `createHoursEntryFn` | POST   | `hoursEntryCreateSchema` | created row        | `createHoursEntry` |
-| `deleteHoursEntryFn` | POST   | `idOnlyDeleteSchema`     | deleted `{ id }`   | `deleteHoursEntry` |
+| Function             | Method | Validator                | Returns                  | Wraps              |
+| -------------------- | ------ | ------------------------ | ------------------------ | ------------------ |
+| `listHoursFn`        | GET    | `hoursListSchema`        | rows, date-ordered       | `listHours`        |
+| `createHoursEntryFn` | POST   | `hoursEntryCreateSchema` | created row + `warnings` | `createHoursEntry` |
+| `deleteHoursEntryFn` | POST   | `idOnlyDeleteSchema`     | deleted `{ id }`         | `deleteHoursEntry` |
 
 ```ts
 const hoursEntryCreateSchema = z.object({
@@ -116,7 +116,12 @@ confirmed at the Stage 4 review.
 
 Error cases: `domain` when the entry date falls outside the engagement term
 (`assertHoursWithinTerm`, ADR-017) — "hours date … precedes/follows …";
-`not_found` when the engagement does not exist.
+`domain` when the entry breaches the client's day cap (ADR-014, wired at
+entry: the Mon–Sun week's worked days across all the client's engagements,
+gifts included, vs `clients.max_days_per_week`) — "day cap exceeded: …";
+`not_found` when the engagement does not exist. At exactly the cap the entry
+is created and the row carries `warnings: string[]` (empty otherwise) — the
+tracker renders it as an amber notice.
 
 ## Entity: costs (`src/functions/costs.ts`)
 
