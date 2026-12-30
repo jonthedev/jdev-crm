@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Monthly hours queries use the domain's true period bounds — a hardcoded month end of `-31` crashed every February ("date/time field value out of range: 2027-02-31"), breaking both the hours tracker and invoice draft assembly for non-31-day months
 - Assembling a draft for an empty period (no retainer, no billable hours, no unbilled reimbursable costs) now returns a `domain` refusal carrying its real message ("nothing to invoice for YYYY-MM") — previously surfaced as a vague `internal` error, via a domain-local `NothingToInvoiceError` mapped at the boundary
 - Hours input accepts any positive 2-decimal value (step now mirrors the money schema) — whole hours like 40 are no longer nudged to 40.01 by the browser's step validation
 - `pnpm lint` and `pnpm check` pass again: generated build output and third-party agent skills are no longer linted or formatted

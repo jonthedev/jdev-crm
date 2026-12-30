@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest'
 
-import { classifyHours } from './hours'
+import { classifyHours, billingPeriodEnd, billingPeriodStart } from './hours'
 import type { HoursEntry } from './hours'
 
 const JANUARY = { year: 2027, month: 1 }
+
+describe('billing period bounds — the true month window (ADR-013)', () => {
+  it.each([
+    [{ year: 2027, month: 1 }, '2027-01-31'],
+    [{ year: 2027, month: 2 }, '2027-02-28'],
+    [{ year: 2028, month: 2 }, '2028-02-29'], // leap year
+    [{ year: 2027, month: 4 }, '2027-04-30'],
+    [{ year: 2027, month: 12 }, '2027-12-31'],
+  ])('period %j ends on %s', (period, end) => {
+    expect(billingPeriodEnd(period)).toBe(end)
+  })
+
+  it('every period starts on the first of the month', () => {
+    expect(billingPeriodStart(JANUARY)).toBe('2027-01-01')
+  })
+})
 
 describe('classifyHours — ADR-012: intent stored, classification computed', () => {
   it('consumes covered hours in DATE order, not input order', () => {

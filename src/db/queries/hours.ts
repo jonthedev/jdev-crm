@@ -3,6 +3,7 @@ import { and, asc, eq, gte, lte } from 'drizzle-orm'
 import { getDb } from '../index.ts'
 import { hoursEntries } from '../schema.ts'
 import { AppError } from '../../functions/errors.ts'
+import { billingPeriodEnd, billingPeriodStart } from '../../domain/hours.ts'
 
 export async function listHours(
   engagementId: number,
@@ -10,9 +11,10 @@ export async function listHours(
 ) {
   const filters = [eq(hoursEntries.engagementId, engagementId)]
   if (period) {
-    const month = String(period.month).padStart(2, '0')
-    filters.push(gte(hoursEntries.date, `${period.year}-${month}-01`))
-    filters.push(lte(hoursEntries.date, `${period.year}-${month}-31`))
+    // Domain bounds — Feb/leap-year/30-day months are exact; a hardcoded
+    // "-31" crashed Postgres on 2027-02-31 (found in review, 2026-12-30).
+    filters.push(gte(hoursEntries.date, billingPeriodStart(period)))
+    filters.push(lte(hoursEntries.date, billingPeriodEnd(period)))
   }
   return getDb()
     .select()
