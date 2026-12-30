@@ -114,7 +114,7 @@ This repo runs on the `ai-assisted-delivery` workflow: AGENTS.md policy before a
 
 ## Success criteria (what "v1 done" means)
 
-- January invoices for Toekomst (retainer) and any overflow produced from the app — printable to PDF
+- January invoices for Toekomst (retainer) and any overflow produced from the app — delivered via the Wise worksheet, the number minted by Wise and recorded in the books (ADR-019)
 - Hours entered the same day they're worked, for one full month
 - The rules (rate tier, day cap, gift labeling) enforced by tested TypeScript, not memory
 - Nightly backup proven by restoring it once
