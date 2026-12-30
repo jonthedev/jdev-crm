@@ -66,7 +66,10 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 ## Operations
 
-- CI/CD only — the GitHub Actions gate (lint, typecheck, test, build) runs on every push, and nothing merges red.
+- CI/CD only — the GitHub Actions gate (**build**, lint, format-check,
+  typecheck, test) runs on every push, and nothing merges red. The build step
+  runs first because it generates `src/routeTree.gen.ts` (gitignored), which
+  typecheck needs.
 - Structured logging with request correlation; errors are observable, never swallowed.
 - Every new endpoint or state change answers: what does partial failure look like? Is retry safe? Is it idempotent?
 
