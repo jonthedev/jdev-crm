@@ -409,7 +409,7 @@ function HoursTrackerPage() {
             <input
               id="hours-hours"
               type="number"
-              step="0.25"
+              step="0.01"
               min="0.01"
               required
               value={form.hours}
