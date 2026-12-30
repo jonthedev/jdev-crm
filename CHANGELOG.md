@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hours tracker UI: `/engagements` picker plus `/engagements/$id?month=YYYY-MM` — month navigation via validated search params, engagement picker, entry form (billable / gift), and delete + re-create as the correction flow (query keys and invalidation per `docs/server-functions.md`)
 - Engagement creation form on `/engagements` (client picker, optional retainer + covered hours, single overflow rate, currency, term dates) — create-only: terms are immutable per ADR-017
 - Cache key `['engagements', 'all']` for `listAllEngagementsFn` (the picker's read) — extends the documented key table; engagement mutations now also invalidate it
+- Per-day hours bound: entries are capped at 24 h, enforced at the schema boundary (`hoursEntryCreateSchema` refine, table-driven tested), as DB CHECK `hours_entries_hours_max` (migration `0002_omniscient_mindworm.sql`), and in the form (`max=24`, per-day label hint) — an entry is one calendar day's hours; a week is logged as per-day entries. Hours input uses `step="any"` with `min="0"` so the spinner counts whole hours from zero (zero itself is refused server-side) while any 2-decimal value stays accepted (server-enforced)
 
 ### Changed
 

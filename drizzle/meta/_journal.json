@@ -15,6 +15,13 @@
       "when": 1798282336462,
       "tag": "0001_yellow_talkback",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798634505128,
+      "tag": "0002_omniscient_mindworm",
+      "breakpoints": true
     }
   ]
 }

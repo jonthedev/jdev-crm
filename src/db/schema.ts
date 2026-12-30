@@ -110,7 +110,10 @@ export const hoursEntries = pgTable(
     kind: hoursKindEnum('kind').notNull(),
     note: text('note'),
   },
-  (table) => [check('hours_entries_positive', sql`(${table.hours} > 0)`)],
+  (table) => [
+    check('hours_entries_positive', sql`(${table.hours} > 0)`),
+    check('hours_entries_hours_max', sql`(${table.hours} <= 24)`),
+  ],
 )
 
 export const invoices = pgTable(
