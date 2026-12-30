@@ -151,7 +151,7 @@ function EngagementsIndexPage() {
                 Client
               </th>
               <th scope="col" className="py-2 pr-4">
-                Started
+                Term
               </th>
               <th scope="col" className="py-2 pr-4">
                 Terms
@@ -166,7 +166,9 @@ function EngagementsIndexPage() {
                 className="border-b border-neutral-200 align-top"
               >
                 <td className="py-2 pr-4">{clientName(engagement.clientId)}</td>
-                <td className="py-2 pr-4">{engagement.startedAt}</td>
+                <td className="py-2 pr-4">
+                  {engagement.startedAt} → {engagement.endedAt ?? 'open'}
+                </td>
                 <td className="py-2 pr-4">{termsSummary(engagement)}</td>
                 <td className="py-2 text-right">
                   <Link
