@@ -16,6 +16,7 @@ that PR's CHANGELOG entry as its tombstone.
 - **TanStack Table/Form polish** — strategy slippable list. Trigger: plain
   lists and forms hurting (sorting, pagination, complex field validation).
 
-Historical note: the day cap lived here as "built but unwired" until the
-v1 close-out wired it into `createHoursEntryFn` (ADR-014, table-tested) —
-removed the same day it landed.
+Hours added to an already-invoiced month are recorded and warned, never
+billed retroactively. Review them after entry: gift-relabel the ones that
+won't be billed — the honest correction, the December banked-work pattern —
+and leave the rest warned.
