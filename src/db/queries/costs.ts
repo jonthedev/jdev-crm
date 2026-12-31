@@ -36,10 +36,31 @@ export async function createCost(data: typeof costs.$inferInsert) {
   return row
 }
 
+/**
+ * Billed costs are immutable (ADR-007/018): a cost that has surfaced on an
+ * invoice line cannot be edited or deleted — the invoice's snapshot and the
+ * ledger must never diverge. Corrections are a credit invoice + a new cost
+ * record.
+ */
+async function assertCostNotBilled(id: number): Promise<void> {
+  const linked = await getDb()
+    .select({ invoiceId: invoiceLines.invoiceId })
+    .from(invoiceLines)
+    .where(eq(invoiceLines.costId, id))
+    .limit(1)
+  if (linked.length > 0) {
+    throw new AppError(
+      'domain',
+      'this cost is already invoiced — billed costs cannot be edited or deleted (ADR-007/018); corrections are a credit invoice + a new cost record',
+    )
+  }
+}
+
 export async function updateCost(
   id: number,
   data: Partial<typeof costs.$inferInsert>,
 ) {
+  await assertCostNotBilled(id)
   const rows = await getDb()
     .update(costs)
     .set(data)
@@ -52,6 +73,7 @@ export async function updateCost(
 }
 
 export async function deleteCost(id: number) {
+  await assertCostNotBilled(id)
   const rows = await getDb()
     .delete(costs)
     .where(eq(costs.id, id))
