@@ -169,8 +169,10 @@ const costCreateSchema = z.object({
 })
 ```
 
-Error cases: `conflict` on delete of a cost already on an invoice line
-(partial unique index — no double billing, ADR-007).
+Error cases: `domain` on update or delete of a cost already on an invoice
+line — billed costs are immutable (ADR-007/018): the invoice's snapshot and
+the ledger must never diverge, so corrections are a credit invoice + a new
+cost record. Unbilled costs update and delete freely.
 
 ## Entity: invoices (`src/functions/invoices.ts`)
 

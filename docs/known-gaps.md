@@ -4,9 +4,6 @@ Each line leaves when its trigger fires (the strategy's pull rule: built when
 pulled by pain, in priority order — never before). A line removed by a PR gets
 that PR's CHANGELOG entry as its tombstone.
 
-- **Costs edit/delete buttons** — `updateCostFn` / `deleteCostFn` exist in the
-  contract (`docs/server-functions.md`); the 5e UI shipped list + create only.
-  Trigger: the first real typo.
 - **Engagement-close UI** — `closeEngagementFn` exists (ADR-017: close, never
   edit — a rate change is a new engagement). Trigger: an engagement actually
   ending.

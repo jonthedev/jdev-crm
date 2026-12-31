@@ -4,7 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { z } from 'zod'
 
 import { listClientsFn } from '../functions/clients.ts'
-import { createCostFn, listCostsFn } from '../functions/costs.ts'
+import {
+  createCostFn,
+  deleteCostFn,
+  listCostsFn,
+  updateCostFn,
+} from '../functions/costs.ts'
 import type { costCreateSchema } from '../functions/schemas.ts'
 
 type CostCreateInput = z.infer<typeof costCreateSchema>
@@ -66,16 +71,33 @@ function CostsPage() {
   })
 
   const [form, setForm] = useState<CostForm>({ ...EMPTY_FORM })
+  const [editingId, setEditingId] = useState<number | null>(null)
 
-  const createMutation = useMutation({
-    mutationFn: (input: CostCreateInput) => createCostFn({ data: input }),
+  const saveMutation = useMutation({
+    mutationFn: async (input: CostCreateInput) => {
+      if (editingId === null) {
+        return createCostFn({ data: input })
+      }
+      return updateCostFn({ data: { id: editingId, ...input } })
+    },
     onSuccess: (result) => {
       if (!result.ok) {
         return
       }
       queryClient.invalidateQueries({ queryKey: ['costs'] })
       queryClient.invalidateQueries({ queryKey: ['invoices'] })
-      setForm({ ...EMPTY_FORM })
+      resetForm()
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteCostFn({ data: { id } }),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        return
+      }
+      queryClient.invalidateQueries({ queryKey: ['costs'] })
+      queryClient.invalidateQueries({ queryKey: ['invoices'] })
     },
   })
 
@@ -92,17 +114,53 @@ function CostsPage() {
     return client === undefined ? `Client #${clientId}` : client.name
   }
 
-  const createError =
-    createMutation.data && !createMutation.data.ok
-      ? createMutation.data.error
-      : null
+  const saveError =
+    saveMutation.data && !saveMutation.data.ok ? saveMutation.data.error : null
   const issues = new Map(
-    (createError?.issues ?? []).map((issue) => [issue.path, issue.message]),
+    (saveError?.issues ?? []).map((issue) => [issue.path, issue.message]),
   )
+  const deleteError =
+    deleteMutation.data && !deleteMutation.data.ok
+      ? deleteMutation.data.error
+      : null
+
+  function resetForm(): void {
+    setForm({ ...EMPTY_FORM })
+    setEditingId(null)
+  }
+
+  function startEdit(cost: CostRow): void {
+    setEditingId(cost.id)
+    setForm({
+      date: cost.date,
+      description: cost.description,
+      category: cost.category,
+      amountExVat: cost.amountExVat,
+      vat: cost.vat,
+      clientId: cost.clientId,
+      reimbursable: cost.reimbursable,
+      receiptRef: cost.receiptRef ?? '',
+    })
+  }
+
+  /** A new cost with borrowed values — for recurring subscriptions. */
+  function startDuplicate(cost: CostRow): void {
+    setEditingId(null)
+    setForm({
+      date: '',
+      description: cost.description,
+      category: cost.category,
+      amountExVat: cost.amountExVat,
+      vat: cost.vat,
+      clientId: cost.clientId,
+      reimbursable: cost.reimbursable,
+      receiptRef: cost.receiptRef ?? '',
+    })
+  }
 
   function submit(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault()
-    createMutation.mutate({
+    saveMutation.mutate({
       date: form.date,
       description: form.description,
       category: form.category,
@@ -121,6 +179,12 @@ function CostsPage() {
         The expense ledger — feeds the quarterly BTW filing; reimbursable costs
         surface on the client's next invoice (ADR-007).
       </p>
+
+      {deleteError !== null && (
+        <p className="mt-4 text-sm text-red-700" role="alert">
+          {deleteError.message}
+        </p>
+      )}
 
       {costsQuery.isLoading ? (
         <p className="mt-4">Loading…</p>
@@ -151,28 +215,66 @@ function CostsPage() {
               <th scope="col" className="py-2 pr-4">
                 Client
               </th>
-              <th scope="col" className="py-2">
+              <th scope="col" className="py-2 pr-4">
                 Reimb.
               </th>
+              <th scope="col" className="py-2" />
             </tr>
           </thead>
           <tbody>
             {costs.map((cost) => (
               <tr key={cost.id} className="border-b border-neutral-200">
-                <td className="py-2 pr-4">{cost.date}</td>
+                <td className="py-2 pr-4">{formatDate(cost.date)}</td>
                 <td className="py-2 pr-4">{cost.description}</td>
                 <td className="py-2 pr-4">{cost.category}</td>
                 <td className="py-2 pr-4">{cost.amountExVat}</td>
                 <td className="py-2 pr-4">{cost.vat}</td>
                 <td className="py-2 pr-4">{clientName(cost.clientId)}</td>
-                <td className="py-2">
+                <td className="py-2 pr-4">
                   {cost.reimbursable ? 'reimbursable' : '—'}
+                </td>
+                <td className="py-2 text-right">
+                  <div className="flex justify-end gap-1">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(cost)}
+                      className="rounded border border-neutral-400 px-2 py-1 hover:bg-neutral-100"
+                    >
+                      Edit
+                      <span className="sr-only"> {cost.description}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startDuplicate(cost)}
+                      className="rounded border border-neutral-400 px-2 py-1 hover:bg-neutral-100"
+                    >
+                      Duplicate
+                      <span className="sr-only"> {cost.description}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Delete "${cost.description}" (${cost.date})?`,
+                          )
+                        ) {
+                          deleteMutation.mutate(cost.id)
+                        }
+                      }}
+                      className="rounded border border-red-300 px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      Delete
+                      <span className="sr-only"> {cost.description}</span>
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
             {costs.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-4 text-neutral-500">
+                <td colSpan={8} className="py-4 text-neutral-500">
                   No costs recorded yet — add the first one below.
                 </td>
               </tr>
@@ -183,13 +285,16 @@ function CostsPage() {
 
       {clientsQuery.data && clientsQuery.data.ok && (
         <section className="mt-10 border-t border-neutral-200 pt-6">
-          <h2 className="text-lg font-semibold">Add a cost</h2>
+          <h2 className="text-lg font-semibold">
+            {editingId === null ? 'Add a cost' : `Editing cost #${editingId}`}
+          </h2>
           <p className="mt-1 text-sm text-neutral-500">
             Record what the receipt says — cost BTW is incurred, recorded as-is.
+            Billed costs (already on an invoice) cannot be edited or deleted.
           </p>
-          {createError !== null && createError.code !== 'validation' && (
+          {saveError !== null && saveError.code !== 'validation' && (
             <p className="mt-2 text-sm text-red-700" role="alert">
-              {createError.message}
+              {saveError.message}
             </p>
           )}
           <form
@@ -392,17 +497,52 @@ function CostsPage() {
             <div className="flex gap-2 sm:col-span-2">
               <button
                 type="submit"
-                disabled={createMutation.isPending}
+                disabled={saveMutation.isPending}
                 className="rounded bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-50"
               >
-                {createMutation.isPending ? 'Adding…' : 'Add cost'}
+                {saveMutation.isPending
+                  ? 'Saving…'
+                  : editingId === null
+                    ? 'Add cost'
+                    : 'Save changes'}
               </button>
+              {editingId !== null && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="rounded border border-neutral-400 px-4 py-2 hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+              )}
             </div>
           </form>
         </section>
       )}
     </main>
   )
+}
+
+const MONTHS_SHORT = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+]
+
+/** `2027-01-04` → `04 JAN 2027` — months as text, no locale tricks. */
+function formatDate(date: string): string {
+  const day = date.slice(8, 10)
+  const month = Number(date.slice(5, 7))
+  return `${day} ${MONTHS_SHORT[month - 1]} ${date.slice(0, 4)}`
 }
 
 function FieldError({
