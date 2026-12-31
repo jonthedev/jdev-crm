@@ -23,7 +23,8 @@ down -v`, bad migrations, bad data) but not disk loss — an off-machine copy
 joins when the deployment host decision lands (see architecture-decisions.md).
 If the path sits under Desktop and Desktop syncs to iCloud (macOS Desktop &
 Documents setting), dumps also land there; pick elsewhere if client data
-should not.
+should not. Desktop & Documents iCloud sync verified OFF (2026-12-31); the
+backup path is local-only by design and lives in `BACKUP_DIR` (`.env`).
 
 ```sh
 set -a; source .env; set +a
