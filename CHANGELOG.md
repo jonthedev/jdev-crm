@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- shadcn-style component foundation (ADR-021): nine ui components copied into `src/components/ui` (button, card, checkbox, dialog, input, label, select, table, textarea) on Radix primitives + Tailwind v4, with the j-dev.online brand tokens in `styles.css` (light #359268, dark #34d399)
+- Clients screen migrated to the foundation — the reference pattern for the remaining screens (contract keys, error envelope, a11y, domain-language labels)
+
+### Removed
+
+- the stray `cn` npm dependency — the components import the local `cn` util (`src/lib/utils.ts`, clsx + tailwind-merge)
+
+## v1.0.0 (2026-12-31)
+
+### Added
+
 - TanStack Start scaffold (pnpm, ESLint, TanStack Query)
 - Postgres db via docker compose (loopback-only port, healthcheck, named volume)
 - Drizzle schema + initial migration — constraint-hardened, delete-guard trigger
