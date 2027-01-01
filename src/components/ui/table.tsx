@@ -1,7 +1,8 @@
 'use client'
 
 import type * as React from 'react'
-import { cn } from 'cn'
+
+import { cn } from '#/lib/utils.ts'
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
