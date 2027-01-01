@@ -10,6 +10,32 @@ import {
 } from '../../functions/engagements.ts'
 import type { engagementCreateSchema } from '../../functions/schemas.ts'
 
+import { Button } from '#/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '#/components/ui/card'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
+
 type EngagementCreateInput = z.infer<typeof engagementCreateSchema>
 
 type EngagementRow = Extract<
@@ -149,299 +175,263 @@ function EngagementsIndexPage() {
 
   return (
     <main className="mx-auto max-w-4xl p-8">
-      <h1 className="text-2xl font-bold">Engagements</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Engagements</h1>
       <p className="mt-2 text-sm text-neutral-600">
         Pick an engagement to log its hours.
       </p>
 
       {engagementsQuery.isLoading || clientsQuery.isLoading ? (
-        <p className="mt-4">Loading…</p>
+        <p className="mt-4 text-muted-foreground">Loading…</p>
       ) : engagementsQuery.data && !engagementsQuery.data.ok ? (
-        <p className="mt-4 text-red-700" role="alert">
+        <p className="mt-4 text-destructive" role="alert">
           {engagementsQuery.data.error.message}
         </p>
       ) : clientsQuery.data && !clientsQuery.data.ok ? (
-        <p className="mt-4 text-red-700" role="alert">
+        <p className="mt-4 text-destructive" role="alert">
           {clientsQuery.data.error.message}
         </p>
       ) : (
-        <table className="mt-4 w-full border-collapse text-left text-sm">
-          <caption className="sr-only">Engagements</caption>
-          <thead>
-            <tr className="border-b border-neutral-300">
-              <th scope="col" className="py-2 pr-4">
-                Client
-              </th>
-              <th scope="col" className="py-2 pr-4">
-                Term
-              </th>
-              <th scope="col" className="py-2 pr-4">
-                Terms
-              </th>
-              <th scope="col" className="py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {engagements.map((engagement) => (
-              <tr
-                key={engagement.id}
-                className="border-b border-neutral-200 align-top"
-              >
-                <td className="py-2 pr-4">{clientName(engagement.clientId)}</td>
-                <td className="py-2 pr-4">
-                  {formatDate(engagement.startedAt)} →{' '}
-                  {engagement.endedAt === null
-                    ? 'open'
-                    : formatDate(engagement.endedAt)}
-                </td>
-                <td className="py-2 pr-4">{termsSummary(engagement)}</td>
-                <td className="py-2 text-right">
-                  <Link
-                    to="/engagements/$id"
-                    params={{ id: String(engagement.id) }}
-                    search={{ month: currentMonth() }}
-                    className="rounded border border-neutral-400 px-2 py-1 hover:bg-neutral-100"
-                  >
-                    Hours
-                    <span className="sr-only">
-                      {' '}
-                      — {clientName(engagement.clientId)} #{engagement.id}
-                    </span>
-                  </Link>
-                </td>
-              </tr>
-            ))}
-            {engagements.length === 0 && (
-              <tr>
-                <td colSpan={4} className="py-4 text-neutral-500">
-                  No engagements yet — add one for a client below.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <div className="mt-4 rounded-md border">
+          <Table>
+            <caption className="sr-only">Engagements</caption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Client</TableHead>
+                <TableHead>Term</TableHead>
+                <TableHead>Terms</TableHead>
+                <TableHead className="text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {engagements.map((engagement) => (
+                <TableRow key={engagement.id} className="align-top">
+                  <TableCell className="font-medium">
+                    {clientName(engagement.clientId)}
+                  </TableCell>
+                  <TableCell>
+                    {formatDate(engagement.startedAt)} →{' '}
+                    {engagement.endedAt === null
+                      ? 'open'
+                      : formatDate(engagement.endedAt)}
+                  </TableCell>
+                  <TableCell>{termsSummary(engagement)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild variant="outline" size="sm">
+                      <Link
+                        to="/engagements/$id"
+                        params={{ id: String(engagement.id) }}
+                        search={{ month: currentMonth() }}
+                      >
+                        Hours
+                        <span className="sr-only">
+                          {' '}
+                          — {clientName(engagement.clientId)} #{engagement.id}
+                        </span>
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {engagements.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-muted-foreground">
+                    No engagements yet — add one for a client below.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
       {clientsQuery.data && clientsQuery.data.ok && (
-        <section className="mt-10 border-t border-neutral-200 pt-6">
-          <h2 className="text-lg font-semibold">New engagement</h2>
-          <p className="mt-1 text-sm text-neutral-500">
-            Terms are immutable (ADR-017) — a later rate change is a new
-            engagement, not an edit.
-          </p>
-          {createError !== null && createError.code !== 'validation' && (
-            <p className="mt-2 text-sm text-red-700" role="alert">
-              {createError.message}
-            </p>
-          )}
-          {clients.length === 0 ? (
-            <p className="mt-4 text-neutral-500">
-              No clients yet —{' '}
-              <Link to="/clients" className="text-blue-700 underline">
-                add a client
-              </Link>{' '}
-              first.
-            </p>
-          ) : (
-            <form
-              className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
-              onSubmit={submit}
-            >
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="engagement-client"
-                  className="block text-sm font-medium"
-                >
-                  Client
-                </label>
-                <select
-                  id="engagement-client"
-                  required
-                  value={form.clientId === null ? '' : String(form.clientId)}
-                  onChange={(event) => {
-                    const nextId = Number.parseInt(event.target.value, 10)
-                    const client = clients.find((row) => row.id === nextId)
-                    setForm((current) => ({
-                      ...current,
-                      clientId: Number.isInteger(nextId) ? nextId : null,
-                      currency:
-                        client === undefined
-                          ? current.currency
-                          : client.currency,
-                    }))
-                  }}
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                >
-                  <option value="" disabled>
-                    Select a client…
-                  </option>
-                  {clients.map((client) => (
-                    <option key={client.id} value={String(client.id)}>
-                      {client.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError field="clientId" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="engagement-startedAt"
-                  className="block text-sm font-medium"
-                >
-                  Start date
-                </label>
-                <input
-                  id="engagement-startedAt"
-                  type="date"
-                  required
-                  value={form.startedAt}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      startedAt: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                />
-                <FieldError field="startedAt" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="engagement-endedAt"
-                  className="block text-sm font-medium"
-                >
-                  End date{' '}
-                  <span className="font-normal text-neutral-500">
-                    (optional — leave open while running)
-                  </span>
-                </label>
-                <input
-                  id="engagement-endedAt"
-                  type="date"
-                  value={form.endedAt}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      endedAt: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                />
-                <FieldError field="endedAt" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="engagement-overflowRate"
-                  className="block text-sm font-medium"
-                >
-                  Overflow rate{' '}
-                  <span className="font-normal text-neutral-500">
-                    (per hour — the single rate, ADR-017)
-                  </span>
-                </label>
-                <input
-                  id="engagement-overflowRate"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  required
-                  value={form.overflowRate}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      overflowRate: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                />
-                <FieldError field="overflowRate" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="engagement-currency"
-                  className="block text-sm font-medium"
-                >
-                  Currency
-                </label>
-                <input
-                  id="engagement-currency"
-                  required
-                  maxLength={3}
-                  value={form.currency}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      currency: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1 uppercase"
-                />
-                <FieldError field="currency" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="engagement-retainerAmount"
-                  className="block text-sm font-medium"
-                >
-                  Retainer amount{' '}
-                  <span className="font-normal text-neutral-500">
-                    (optional — leave empty for pay-as-you-go)
-                  </span>
-                </label>
-                <input
-                  id="engagement-retainerAmount"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={form.retainerAmount}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      retainerAmount: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                />
-                <FieldError field="retainerAmount" issues={issues} />
-              </div>
-              <div>
-                <label
-                  htmlFor="engagement-coveredHoursMo"
-                  className="block text-sm font-medium"
-                >
-                  Covered hours / month{' '}
-                  <span className="font-normal text-neutral-500">
-                    (optional — hours the retainer covers)
-                  </span>
-                </label>
-                <input
-                  id="engagement-coveredHoursMo"
-                  type="number"
-                  step="1"
-                  min="1"
-                  value={form.coveredHoursMo}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      coveredHoursMo: event.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded border border-neutral-400 px-2 py-1"
-                />
-                <FieldError field="coveredHoursMo" issues={issues} />
-              </div>
-              <div className="flex gap-2 sm:col-span-2">
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="rounded bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-50"
-                >
-                  {createMutation.isPending ? 'Adding…' : 'Add engagement'}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
+        <Card className="mt-10">
+          <CardHeader>
+            <CardTitle>New engagement</CardTitle>
+            <CardDescription>
+              Terms are immutable (ADR-017) — a later rate change is a new
+              engagement, not an edit.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {createError !== null && createError.code !== 'validation' && (
+              <p className="mb-4 text-sm text-destructive" role="alert">
+                {createError.message}
+              </p>
+            )}
+            {clients.length === 0 ? (
+              <p className="text-muted-foreground">
+                No clients yet —{' '}
+                <Link to="/clients" className="text-blue-700 underline">
+                  add a client
+                </Link>{' '}
+                first.
+              </p>
+            ) : (
+              <form
+                className="grid grid-cols-1 gap-5 sm:grid-cols-2"
+                onSubmit={submit}
+              >
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="engagement-client">Client</Label>
+                  <Select
+                    required
+                    value={form.clientId === null ? '' : String(form.clientId)}
+                    onValueChange={(value) => {
+                      const nextId = Number.parseInt(value, 10)
+                      const client = clients.find((row) => row.id === nextId)
+                      setForm((current) => ({
+                        ...current,
+                        clientId: Number.isInteger(nextId) ? nextId : null,
+                        currency:
+                          client === undefined
+                            ? current.currency
+                            : client.currency,
+                      }))
+                    }}
+                  >
+                    <SelectTrigger id="engagement-client" className="w-full">
+                      <SelectValue placeholder="Select a client…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={String(client.id)}>
+                          {client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError field="clientId" issues={issues} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="engagement-startedAt">Start date</Label>
+                  <Input
+                    id="engagement-startedAt"
+                    type="date"
+                    required
+                    value={form.startedAt}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        startedAt: event.target.value,
+                      }))
+                    }
+                  />
+                  <FieldError field="startedAt" issues={issues} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="engagement-endedAt">
+                    End date{' '}
+                    <span className="font-normal text-muted-foreground">
+                      (optional — leave open while running)
+                    </span>
+                  </Label>
+                  <Input
+                    id="engagement-endedAt"
+                    type="date"
+                    value={form.endedAt}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        endedAt: event.target.value,
+                      }))
+                    }
+                  />
+                  <FieldError field="endedAt" issues={issues} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="engagement-overflowRate">
+                    Overflow rate{' '}
+                    <span className="font-normal text-muted-foreground">
+                      (per hour — the single rate, ADR-017)
+                    </span>
+                  </Label>
+                  <Input
+                    id="engagement-overflowRate"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    value={form.overflowRate}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        overflowRate: event.target.value,
+                      }))
+                    }
+                  />
+                  <FieldError field="overflowRate" issues={issues} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="engagement-currency">Currency</Label>
+                  <Input
+                    id="engagement-currency"
+                    required
+                    maxLength={3}
+                    value={form.currency}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        currency: event.target.value,
+                      }))
+                    }
+                    className="uppercase"
+                  />
+                  <FieldError field="currency" issues={issues} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="engagement-retainerAmount">
+                    Retainer amount{' '}
+                    <span className="font-normal text-muted-foreground">
+                      (optional — leave empty for pay-as-you-go)
+                    </span>
+                  </Label>
+                  <Input
+                    id="engagement-retainerAmount"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={form.retainerAmount}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        retainerAmount: event.target.value,
+                      }))
+                    }
+                  />
+                  <FieldError field="retainerAmount" issues={issues} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="engagement-coveredHoursMo">
+                    Covered hours / month{' '}
+                    <span className="font-normal text-muted-foreground">
+                      (optional — hours the retainer covers)
+                    </span>
+                  </Label>
+                  <Input
+                    id="engagement-coveredHoursMo"
+                    type="number"
+                    step="1"
+                    min="1"
+                    value={form.coveredHoursMo}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        coveredHoursMo: event.target.value,
+                      }))
+                    }
+                  />
+                  <FieldError field="coveredHoursMo" issues={issues} />
+                </div>
+                <div className="flex gap-2 sm:col-span-2">
+                  <Button type="submit" disabled={createMutation.isPending}>
+                    {createMutation.isPending ? 'Adding…' : 'Add engagement'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
       )}
     </main>
   )
@@ -459,7 +449,7 @@ function FieldError({
     return null
   }
   return (
-    <p className="mt-1 text-sm text-red-700" role="alert">
+    <p className="mt-1 text-sm text-destructive" role="alert">
       {message}
     </p>
   )
