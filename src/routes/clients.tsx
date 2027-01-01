@@ -1,5 +1,12 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import {
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from '@tanstack/react-table'
+import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { z } from 'zod'
 
@@ -137,6 +144,24 @@ function ClientsPage() {
   const rows: ClientRowFromApi[] =
     clientsQuery.data && clientsQuery.data.ok ? clientsQuery.data.data : []
 
+  const columns: ColumnDef<ClientRowFromApi>[] = [
+    { accessorKey: 'name', header: 'Name' },
+    { accessorKey: 'status', header: 'Status' },
+    { accessorKey: 'rateTier', header: 'Rate tier' },
+    { accessorKey: 'maxDaysPerWeek', header: 'Days/week', sortingFn: 'basic' },
+    { accessorKey: 'country', header: 'Country' },
+    { id: 'actions', enableSorting: false },
+  ]
+  const [sorting, setSorting] = useState<SortingState>([])
+  const table = useReactTable({
+    data: rows,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  })
+
   return (
     <main className="mx-auto max-w-4xl p-8">
       <h1 className="text-2xl font-bold tracking-tight">Clients</h1>
@@ -151,31 +176,73 @@ function ClientsPage() {
         <div className="mt-6 rounded-md border">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Rate tier</TableHead>
-                <TableHead>Days/week</TableHead>
-                <TableHead>Country</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => {
+                    const sortable = header.column.getCanSort()
+                    const sorted = header.column.getIsSorted()
+                    return (
+                      <TableHead
+                        key={header.id}
+                        aria-sort={
+                          sorted === 'asc'
+                            ? 'ascending'
+                            : sorted === 'desc'
+                              ? 'descending'
+                              : 'none'
+                        }
+                      >
+                        {sortable ? (
+                          <button
+                            type="button"
+                            onClick={header.column.getToggleSortingHandler()}
+                            className="inline-flex items-center gap-1 hover:text-neutral-950"
+                          >
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                            <span
+                              aria-hidden="true"
+                              className="text-neutral-400"
+                            >
+                              {sorted === 'asc'
+                                ? '▲'
+                                : sorted === 'desc'
+                                  ? '▼'
+                                  : '↕'}
+                            </span>
+                          </button>
+                        ) : (
+                          flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )
+                        )}
+                      </TableHead>
+                    )
+                  })}
+                </TableRow>
+              ))}
             </TableHeader>
             <TableBody>
-              {rows.map((client) => (
-                <TableRow key={client.id}>
-                  <TableCell className="font-medium">{client.name}</TableCell>
-                  <TableCell>{client.status}</TableCell>
-                  <TableCell>{client.rateTier}</TableCell>
-                  <TableCell>{client.maxDaysPerWeek}</TableCell>
-                  <TableCell>{client.country}</TableCell>
+              {table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="font-medium">
+                    {row.original.name}
+                  </TableCell>
+                  <TableCell>{row.original.status}</TableCell>
+                  <TableCell>{row.original.rateTier}</TableCell>
+                  <TableCell>{row.original.maxDaysPerWeek}</TableCell>
+                  <TableCell>{row.original.country}</TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => startEdit(client)}
+                      onClick={() => startEdit(row.original)}
                     >
                       Edit
-                      <span className="sr-only"> {client.name}</span>
+                      <span className="sr-only"> {row.original.name}</span>
                     </Button>
                   </TableCell>
                 </TableRow>
