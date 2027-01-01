@@ -92,3 +92,33 @@ export function checkDayCap(week: DayWork[], cap: number): DayCapResult {
     cap,
   }
 }
+
+/** The Mon–Sun week bounds containing `date` — `YYYY-MM-DD` strings. */
+export function weekBounds(date: string): { start: string; end: string } {
+  if (
+    !DATE_PATTERN.test(date) ||
+    Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+  ) {
+    throw new Error(`invalid work date: ${JSON.stringify(date)}`)
+  }
+  const start = mondayOf(date)
+  const end = new Date(`${start}T00:00:00Z`)
+  end.setUTCDate(end.getUTCDate() + 6)
+  return { start, end: end.toISOString().slice(0, 10) }
+}
+
+/**
+ * The prospective week for a new entry: the client's existing worked entries
+ * (across ALL their engagements, gifts included — a Client-Day is a calendar
+ * day with work, ADR-014) filtered to the entry's Mon–Sun week, plus the
+ * entry itself. The wiring contract for entry-time enforcement.
+ */
+export function prospectiveWeek(
+  existing: DayWork[],
+  incoming: DayWork,
+): DayWork[] {
+  const { start, end } = weekBounds(incoming.date)
+  const week = existing.filter((day) => day.date >= start && day.date <= end)
+  week.push(incoming)
+  return week
+}

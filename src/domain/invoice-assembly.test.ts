@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { assembleInvoice } from './invoice-assembly'
+import { NothingToInvoiceError, assembleInvoice } from './invoice-assembly'
 
 // Synthetic fixture — no real arrangement numbers (stage rule).
 const CLIENT = { country: 'NL', vatId: null }
@@ -19,6 +19,32 @@ const PAYG_ENGAGEMENT = {
 const JANUARY = { year: 2027, month: 1 }
 
 describe('assembleInvoice — the pure draft (Stage 3)', () => {
+  it('refuses with NothingToInvoiceError when the period holds nothing billable', () => {
+    expect(() =>
+      assembleInvoice({
+        clientId: 1,
+        client: CLIENT,
+        engagement: PAYG_ENGAGEMENT,
+        period: JANUARY,
+        hoursEntries: [],
+        reimbursableCosts: [],
+      }),
+    ).toThrow(NothingToInvoiceError)
+  })
+
+  it('refuses when the period holds only gifts — logged honestly, never billed', () => {
+    expect(() =>
+      assembleInvoice({
+        clientId: 1,
+        client: CLIENT,
+        engagement: PAYG_ENGAGEMENT,
+        period: JANUARY,
+        hoursEntries: [{ date: '2027-01-10', hours: '2.00', kind: 'gift' }],
+        reimbursableCosts: [],
+      }),
+    ).toThrow(NothingToInvoiceError)
+  })
+
   it('builds a full draft: flat retainer + split overflow lines + cost, NL 21%', () => {
     const draft = assembleInvoice({
       clientId: 1,

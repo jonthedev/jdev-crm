@@ -63,7 +63,15 @@ export const engagementUpdateSchema = z.object({
 export const hoursEntryCreateSchema = z.object({
   engagementId: z.number().int(),
   date: isoDateSchema,
-  hours: moneySchema,
+  // boundary rule + DB CHECKs (hours_entries_positive,
+  // hours_entries_hours_max): must be > 0 and ≤ 24 — there are only 24
+  // hours in a day; a week of work is per-day entries, not one big entry
+  hours: moneySchema
+    .refine((value) => Number(value) > 0, 'hours must be positive')
+    .refine(
+      (value) => Number(value) <= 24,
+      'hours must be at most 24 in a day',
+    ),
   kind: z.enum(['billable', 'gift']),
   note: z.string().nullish(),
 })
@@ -112,6 +120,26 @@ export const invoiceSendSchema = z.object({
   invoiceId: z.number().int(),
 })
 
+/** Lane B (ADR-019): the Wise invoice number of record + its issue date. */
+export const invoiceRecordSentSchema = z.object({
+  invoiceId: z.number().int(),
+  invoiceNumber: z.string().min(1),
+  issuedAt: isoDateSchema,
+})
+
+export const markInvoicePaidSchema = z.object({
+  invoiceId: z.number().int(),
+  paidAt: isoDateSchema,
+})
+
 export const clientIdQuerySchema = z.object({
   clientId: z.number().int().optional(),
 })
+
+/**
+ * TanStack Start types a server function's input as `undefined` unless a
+ * validator is attached. Our envelope contract parses INSIDE the handler (so
+ * zod failures return the error envelope instead of throwing), which needs an
+ * untyped passthrough — the real zod schemas stay the documented contract.
+ */
+export const passInput = (input: unknown) => input

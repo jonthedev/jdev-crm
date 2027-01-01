@@ -1,21 +1,41 @@
 name: CI
 
-# AGENTS.md contract: lint → typecheck → test → build, green on every push,
-# nothing merges red. Runs on all branches; duplicate runs on PR branches are
-# accepted (boring beats clever).
+# AGENTS.md contract: build → lint → format-check → typecheck → test, green on
+# every push, nothing merges red. Runs on all branches; duplicate runs on PR
+# branches are accepted (boring beats clever).
+#
+# BUILD RUNS FIRST: it generates src/routeTree.gen.ts (TanStack Router's route
+# tree), which typecheck needs. The generated file is gitignored — never
+# committed — so a fresh checkout typechecks only after this step. Generated
+# on 2026-12-27 after the untracked-route-tree failure class (CI red because
+# the regenerated file was never staged).
 #
 # No Postgres service, no secrets, no env vars — nothing on day 1 touches a DB
 # at test time (deliberate; the schema smoke test is a pure import).
 #
 # No schema-drift check (db:generate + git diff): the hand-appended trigger in
-# drizzle/0000_dark_calypso.sql makes regeneration always differ, so CI drift
-# checking would false-red forever. Drift stays a local pre-migrate habit.
+# drizzle migrations makes regeneration always differ, so CI drift checking
+# would false-red forever. Drift stays a local pre-migrate habit.
 
 on:
   push:
   pull_request:
 
 jobs:
+  # ADR-011 wall: feature branches merge into dev; main receives dev via
+  # release PRs. A wrong-base PR fails visibly instead of landing on main.
+  guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: PRs into main must come from dev
+        run: |
+          echo "head: ${{ github.head_ref }} → base: ${{ github.base_ref }}"
+          if [ "${{ github.base_ref }}" = "main" ] && [ "${{ github.head_ref }}" != "dev" ]; then
+            echo "::error::Feature branches merge into dev first (AGENTS.md branch strategy) — main receives dev via release PRs"
+            exit 1
+          fi
+
   gate:
     runs-on: ubuntu-latest
     steps:
@@ -32,6 +52,10 @@ jobs:
       - name: install
         run: pnpm install --frozen-lockfile
 
+      # Generates src/routeTree.gen.ts (gitignored) — typecheck needs it.
+      - name: build
+        run: pnpm build
+
       - name: lint
         run: pnpm lint
 
@@ -43,6 +67,3 @@ jobs:
 
       - name: test
         run: pnpm test
-
-      - name: build
-        run: pnpm build

@@ -6,7 +6,12 @@
 
 import { createServerFn } from '@tanstack/react-start'
 
-import { clientCreateSchema, clientUpdateSchema, idSchema } from './schemas.ts'
+import {
+  clientCreateSchema,
+  clientUpdateSchema,
+  idSchema,
+  passInput,
+} from './schemas.ts'
 import { toResult } from './errors.ts'
 import {
   createClient,
@@ -20,16 +25,18 @@ export const listClientsFn = createServerFn({ method: 'GET' }).handler(() =>
   toResult(listClients),
 )
 
-export const getClientFn = createServerFn({ method: 'GET' }).handler(
-  ({ data }) =>
+export const getClientFn = createServerFn({ method: 'GET' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id } = idSchema.parse(data)
       return getClient(id)
     }),
-)
+  )
 
-export const createClientFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const createClientFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const input = clientCreateSchema.parse(data)
       return createClient({
@@ -39,10 +46,11 @@ export const createClientFn = createServerFn({ method: 'POST' }).handler(
         notes: input.notes ?? null,
       })
     }),
-)
+  )
 
-export const updateClientFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const updateClientFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id, ...input } = clientUpdateSchema.parse(data)
       return updateClient(id, {
@@ -54,12 +62,13 @@ export const updateClientFn = createServerFn({ method: 'POST' }).handler(
         notes: input.notes === undefined ? undefined : (input.notes ?? null),
       })
     }),
-)
+  )
 
-export const deleteClientFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const deleteClientFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id } = idSchema.parse(data)
       return deleteClient(id)
     }),
-)
+  )

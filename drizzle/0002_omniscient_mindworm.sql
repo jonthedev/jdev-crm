@@ -1,0 +1,1 @@
+ALTER TABLE "hours_entries" ADD CONSTRAINT "hours_entries_hours_max" CHECK (("hours_entries"."hours" <= 24));

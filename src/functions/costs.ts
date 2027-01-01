@@ -9,6 +9,7 @@ import {
   costUpdateSchema,
   clientIdQuerySchema,
   idSchema,
+  passInput,
 } from './schemas.ts'
 import { toResult } from './errors.ts'
 import {
@@ -19,25 +20,29 @@ import {
   updateCost,
 } from '../db/queries/costs.ts'
 
-export const listCostsFn = createServerFn({ method: 'GET' }).handler(
-  ({ data }) =>
+export const listCostsFn = createServerFn({ method: 'GET' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { clientId } = clientIdQuerySchema.parse(data)
       return listCosts(clientId)
     }),
-)
+  )
 
 export const listUnbilledReimbursableCostsFn = createServerFn({
   method: 'GET',
-}).handler(({ data }) =>
-  toResult(async () => {
-    const { id } = idSchema.parse(data)
-    return listUnbilledReimbursableCosts(id)
-  }),
-)
+})
+  .validator(passInput)
+  .handler(({ data }) =>
+    toResult(async () => {
+      const { id } = idSchema.parse(data)
+      return listUnbilledReimbursableCosts(id)
+    }),
+  )
 
-export const createCostFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const createCostFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const input = costCreateSchema.parse(data)
       return createCost({
@@ -51,10 +56,11 @@ export const createCostFn = createServerFn({ method: 'POST' }).handler(
         receiptRef: input.receiptRef ?? null,
       })
     }),
-)
+  )
 
-export const updateCostFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const updateCostFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id, ...input } = costUpdateSchema.parse(data)
       return updateCost(id, {
@@ -67,12 +73,13 @@ export const updateCostFn = createServerFn({ method: 'POST' }).handler(
             : (input.receiptRef ?? null),
       })
     }),
-)
+  )
 
-export const deleteCostFn = createServerFn({ method: 'POST' }).handler(
-  ({ data }) =>
+export const deleteCostFn = createServerFn({ method: 'POST' })
+  .validator(passInput)
+  .handler(({ data }) =>
     toResult(async () => {
       const { id } = idSchema.parse(data)
       return deleteCost(id)
     }),
-)
+  )

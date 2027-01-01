@@ -1,5 +1,6 @@
 import {
   HeadContent,
+  Link,
   Scripts,
   createRootRouteWithContext,
 } from '@tanstack/react-router'
@@ -27,7 +28,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: 'JDev CRM',
       },
     ],
     links: [
@@ -51,6 +52,41 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body suppressHydrationWarning>
+        <header className="border-b border-neutral-200">
+          <nav className="mx-auto flex max-w-4xl items-center gap-6 p-4">
+            <Link to="/" className="font-semibold">
+              JDev CRM
+            </Link>
+            <Link
+              to="/clients"
+              className="text-neutral-700 hover:text-neutral-950"
+              activeProps={{ className: 'font-semibold text-neutral-950' }}
+            >
+              Clients
+            </Link>
+            <Link
+              to="/engagements"
+              className="text-neutral-700 hover:text-neutral-950"
+              activeProps={{ className: 'font-semibold text-neutral-950' }}
+            >
+              Hours
+            </Link>
+            <Link
+              to="/invoices"
+              className="text-neutral-700 hover:text-neutral-950"
+              activeProps={{ className: 'font-semibold text-neutral-950' }}
+            >
+              Invoices
+            </Link>
+            <Link
+              to="/costs"
+              className="text-neutral-700 hover:text-neutral-950"
+              activeProps={{ className: 'font-semibold text-neutral-950' }}
+            >
+              Costs
+            </Link>
+          </nav>
+        </header>
         {children}
         <TanStackDevtools
           config={{

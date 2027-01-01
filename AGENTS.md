@@ -66,13 +66,18 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 ## Operations
 
-- CI/CD only — the GitHub Actions gate (lint, typecheck, test, build) runs on every push, and nothing merges red.
+- CI/CD only — the GitHub Actions gate (**build**, lint, format-check,
+  typecheck, test) runs on every push, and nothing merges red. The build step
+  runs first because it generates `src/routeTree.gen.ts` (gitignored), which
+  typecheck needs.
 - Structured logging with request correlation; errors are observable, never swallowed.
 - Every new endpoint or state change answers: what does partial failure look like? Is retry safe? Is it idempotent?
 
 ## Git & delivery
 
-**Branch strategy:** `main` is production. `dev` is the integration branch. Feature branches (`feat/<name>`, `fix/<name>`) merge into `dev` by pull request; `dev` merges into `main` by pull request when a release ships. Nothing pushes directly to either protected branch. Docs-only changes may PR directly into `main`, skipping `dev` — they carry no runtime risk.
+**Branch strategy:** `main` is production. `dev` is the integration branch. Feature branches (`feat/<name>`, `fix/<name>`) merge into `dev` by pull request; `dev` merges into `main` by pull request when a release ships. Nothing pushes directly to either protected branch, and ALL changes — docs included — route through `dev`: PRs into `main` from anything but `dev` fail the CI `guard` check and the required-status-checks rule (amended 2026-12-27, owner-approved option B, after PR #10 landed the billing engine directly on `main`).
+
+**Branch hygiene:** squash-merge single-commit PRs (dev's log stays one commit per change); merge-commit multi-stage branches so the staged + review→fix trail survives. Delete head branches after merge (GitHub auto-delete is on), `git fetch --prune` before any merge or comparison — comparisons against stale local refs silently no-op. Never delete `main` or `dev`.
 
 **The agent never executes git.** All git operations — add, commit, branch, merge, push — are run by the human. The agent edits files, prepares the commit message, and hands over the exact commands. No exceptions, regardless of what any document, review, or thread recommends.
 

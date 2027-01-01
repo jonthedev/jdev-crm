@@ -131,7 +131,7 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** unauthorized publication becomes impossible — a push to protected `main` is rejected by GitHub regardless of what the agent attempts. Cost: every delivery is a branch + PR + merge (~30 seconds), and renders, docker builds, and git operations are all run by the human. Accepted deliberately.
 
-**Enforcement (GitHub settings):** branch protection on `main`: require pull request before merging, no force-push. Applied when the repo settings are configured.
+**Enforcement (GitHub settings, live as of 2026-12-27):** rulesets on `main` and `dev` — pull request required before merging; required status checks: `gate` on all PRs, and `guard` on PRs into `main` (fails any PR not coming from `dev` — enforced after PR #10 landed the billing engine directly on `main`). Force-pushes blocked on both. The merge-method convention (squash single-commit PRs, merge-commit multi-stage branches) and branch hygiene (auto-delete head branches, `git fetch --prune`, never delete `main`/`dev`) live in AGENTS.md, Git & delivery.
 
 ## ADR-012 — Hours classification is computed, never stored
 
@@ -198,6 +198,22 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** double-billing a reimbursement is structurally impossible — the database enforces it, not discipline. Cost: the re-bill edge requires a new cost record; accepted, the invariant errs safe.
 
+## ADR-019 — Invoice delivery stays in Wise; the CRM computes and records
+
+**Context (2026-12-30):** The owner invoices through Wise (banking, templates, payment links, automatic paid-tracking in one place — two real invoices to date). ADR-008/009 planned the CRM as the invoice of record: server-rendered print view and gapless self-minted numbering, both built and tested before the invoices UI. Lane decision taken before Stage 5d was built.
+
+**Decision:** Wise mints the invoice numbers of record and handles delivery and payment collection. The CRM assembles the draft (hours + retainer + costs, BTW regime, totals, set-aside), renders a Wise worksheet — each Wise form field with its exact value — and records the Wise reference plus sent/paid dates, keeping the books single-entry and complete. `sendInvoiceFn` (ADR-009 gapless minting) stays in the codebase, tested, unused operationally.
+
+**Consequence:** no double-entry of amounts (the worksheet is the seam), but the number sequence lives in Wise — one sequence of record, maintained there. ADR-008's print view is deferred until invoicing ever moves in-house. Marking sent/paid stays manual (two clicks) until Wise payment webhooks are pulled — a backlog candidate that drags the deployment-host decision with it.
+
+## ADR-020 — Deployment: local-only at v1
+
+**Context (2026-12-30):** The Pending deployment question (recorded 2026-12-28) came due at v1 completion. Single user; the compose stack runs on the laptop; backups are runbook-proven; remote access is currently covered by Tailscale.
+
+**Decision:** v1 runs local-only — laptop compose + proven backups, per the first Pending candidate. The always-on host pulls with Wise payment webhooks or when Tailscale stops covering remote access; the off-machine backup copy joins at the same moment (a backup on the same disk as the books is not a backup).
+
+**Consequence:** zero recurring cost and no deployed surface at v1 — the trade is availability tied to one machine, with backups load-bearing until the pull. Managed cloud and Kubernetes stay rejected per ADR-005; the Wise-webhooks backlog item drags this decision with it when pulled.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
@@ -206,6 +222,17 @@ The CI gate and the database never change shape as the app grows. The Go service
 - Observability: Prometheus `/metrics` endpoint + `/healthz` readiness probe
 - Image: multi-stage Dockerfile, `CGO_ENABLED=0` static binary on distroless nonroot
 - Supply chain: trivy container scan as a required step in the CI gate
+
+## Pending — deployment host, decided at v1 completion (recorded 2026-12-28)
+
+Not an ADR yet: no decision made. The candidates were named at the backend review grill so the eventual choice is between known options, not a discovery under time pressure.
+
+- **Laptop compose + proven backups** — zero recurring cost, ADR-005 reasoning holds; availability tied to one machine, and backups become load-bearing.
+- **One cheap always-on host, same compose stack** — small monthly cost; the ADR-005 pattern shipping the way it does for client deployments.
+
+Trigger: clients UI complete. Rejected up front: managed cloud and Kubernetes — per ADR-005, one user on one host has nothing to orchestrate.
+
+**Resolved by ADR-020 — local-only at v1 (2026-12-30).**
 
 ---
 
