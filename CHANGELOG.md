@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `/vat` quarter navigation: the router JSON-parses search values (`?year=2026` arrives as the number 2026), but `validateSearch` gated on `typeof === 'string'` — every real URL failed its guard, fell back to the working quarter, and the router 307'd the navigation right back to where it started. Search params are now coerced with `Number()` and bound-checked; valid URLs round-trip untouched
+
 ### Added
 
 - Aangifte prep view (stage 2a-iii): `/vat?year=YYYY&quarter=N` (tracker's search-param pattern) — warnings first (foreign-regime 3a/3b, the zero-VAT verify bucket, straddling invoices), then section cards per portal section with reported figures, derivation, and expandable source rows, a 5a/5e auto-totals card, and a plain-HTML portal checklist in entry order (copy-per-figure). Home's reserved slot fills: current-quarter card with 5e, warning count, and the link. Cost form gains the reverse-charge checkbox, the runbook entry rules as helper text, and a “Total incl. BTW” input that fills ex VAT + BTW via the tested `splitVatInclusive` (÷1.21)

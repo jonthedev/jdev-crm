@@ -22,30 +22,34 @@ type ClientRow = Extract<
   { ok: true }
 >['data'][number]
 
-// 'Q1'..'Q4' — validated, never trusted raw (AGENTS.md: parse, don't assume)
-const QUARTER_PATTERN = /^[1-4]$/
-const YEAR_PATTERN = /^\d{4}$/
-
 export const Route = createFileRoute('/vat')({
   validateSearch: (
     search: Record<string, unknown>,
   ): { year: number; quarter: number } => {
-    // Tracker's search-param pattern: validate, fall back to the working quarter.
+    // The router JSON-parses search values (router-core searchParams.ts):
+    // `?year=2026` arrives as the NUMBER 2026. Gating on `typeof === 'string'`
+    // made every real URL fail its guard and 307 to the fallback quarter (the
+    // Q4-exam nav bug, 2027-01). So: coerce with Number(), bound-check, and
+    // return numbers — output then equals the parsed input for valid URLs and
+    // the router never rewrites them. (The tracker's `2027-01` survives the
+    // old string guard only because it can't JSON-parse.)
     const now = new Date()
     const fallback = {
       year: now.getFullYear(),
       quarter: Math.floor(now.getMonth() / 3) + 1,
     }
+    const toInt = (raw: unknown, min: number, max: number): number | null => {
+      const value = typeof raw === 'string' ? Number(raw) : raw
+      return typeof value === 'number' &&
+        Number.isInteger(value) &&
+        value >= min &&
+        value <= max
+        ? value
+        : null
+    }
     return {
-      year:
-        typeof search.year === 'string' && YEAR_PATTERN.test(search.year)
-          ? Number(search.year)
-          : fallback.year,
-      quarter:
-        typeof search.quarter === 'string' &&
-        QUARTER_PATTERN.test(search.quarter)
-          ? Number(search.quarter)
-          : fallback.quarter,
+      year: toInt(search.year, 1000, 9999) ?? fallback.year,
+      quarter: toInt(search.quarter, 1, 4) ?? fallback.quarter,
     }
   },
   component: VatPage,
@@ -118,10 +122,18 @@ function VatPage() {
           Btw-aangifte prep — Q{quarter} {year}
         </h1>
         <nav className="flex gap-4 text-sm" aria-label="Quarter navigation">
-          <Link to="/vat" search={prev} className="text-blue-700 underline">
+          <Link
+            to="/vat"
+            search={{ year: prev.year, quarter: prev.quarter }}
+            className="text-blue-700 underline"
+          >
             ← Q{prev.quarter} {prev.year}
           </Link>
-          <Link to="/vat" search={next} className="text-blue-700 underline">
+          <Link
+            to="/vat"
+            search={{ year: next.year, quarter: next.quarter }}
+            className="text-blue-700 underline"
+          >
             Q{next.quarter} {next.year} →
           </Link>
         </nav>
