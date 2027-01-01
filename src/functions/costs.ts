@@ -51,6 +51,7 @@ export const createCostFn = createServerFn({ method: 'POST' })
         category: input.category,
         amountExVat: input.amountExVat,
         vat: input.vat,
+        reverseCharge: input.reverseCharge,
         clientId: input.clientId ?? null,
         reimbursable: input.reimbursable,
         receiptRef: input.receiptRef ?? null,

@@ -98,6 +98,8 @@ export const costCreateSchema = z.object({
   ]),
   amountExVat: moneySchema,
   vat: moneySchema,
+  /** Non-EU reverse-charge purchase → 4a self-assessment (ADR-022). Defaults false so callers written before the flag stay valid (expand-only contract). */
+  reverseCharge: z.boolean().default(false),
   clientId: z.number().int().nullish(),
   reimbursable: z.boolean(),
   receiptRef: z.string().nullish(),

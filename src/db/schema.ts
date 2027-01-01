@@ -206,6 +206,8 @@ export const costs = pgTable('costs', {
   category: costCategoryEnum('category').notNull(),
   amountExVat: numeric('amount_ex_vat', { precision: 12, scale: 2 }).notNull(),
   vat: numeric('vat', { precision: 12, scale: 2 }).notNull(),
+  /** true = non-EU reverse-charge purchase → 4a self-assessment + 5b reclaim (ADR-022). */
+  reverseCharge: boolean('reverse_charge').notNull().default(false),
   /** NULL = business expense feeding the tax picture; set = reimbursable to that client (ADR-007). */
   clientId: integer('client_id').references(() => clients.id, {
     onDelete: 'restrict',
