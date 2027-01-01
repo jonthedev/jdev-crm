@@ -5,6 +5,7 @@ import {
   hoursEntryCreateSchema,
   invoiceRecordSentSchema,
   markInvoicePaidSchema,
+  vatSummaryQuerySchema,
 } from './schemas.ts'
 
 const VALID_BASE = {
@@ -96,6 +97,25 @@ describe('invoiceRecordSentSchema / markInvoicePaidSchema — lane B recording',
     ).toMatchObject({ paidAt: '2027-02-11' })
     expect(() =>
       markInvoicePaidSchema.parse({ invoiceId: 3, paidAt: '11-02-2027' }),
+    ).toThrow()
+  })
+})
+
+describe('vatSummaryQuerySchema — which return to prepare (ADR-022)', () => {
+  it.each([1, 2, 3, 4])('accepts quarter %i', (quarter) => {
+    expect(vatSummaryQuerySchema.parse({ year: 2027, quarter })).toEqual({
+      year: 2027,
+      quarter,
+    })
+  })
+
+  it.each([0, 5, 2.5, 'Q4', null])('rejects quarter %j', (quarter) => {
+    expect(() => vatSummaryQuerySchema.parse({ year: 2027, quarter })).toThrow()
+  })
+
+  it('rejects a non-integer year', () => {
+    expect(() =>
+      vatSummaryQuerySchema.parse({ year: 2027.5, quarter: 1 }),
     ).toThrow()
   })
 })
