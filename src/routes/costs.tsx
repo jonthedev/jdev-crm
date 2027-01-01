@@ -46,7 +46,9 @@ import {
   TableRow,
 } from '#/components/ui/table'
 
-type CostCreateInput = z.infer<typeof costCreateSchema>
+// The schema's INPUT type: `reverseCharge` may be omitted and defaults false
+// server-side (expand-only contract, ADR-022) — the form gains the flag in 2a-iii.
+type CostCreateInput = z.input<typeof costCreateSchema>
 
 type CostRow = Extract<
   Awaited<ReturnType<typeof listCostsFn>>,

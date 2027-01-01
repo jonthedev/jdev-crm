@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  costCreateSchema,
   hoursEntryCreateSchema,
   invoiceRecordSentSchema,
   markInvoicePaidSchema,
@@ -11,6 +12,17 @@ const VALID_BASE = {
   date: '2027-01-05',
   kind: 'billable' as const,
   note: null,
+}
+
+const VALID_COST = {
+  date: '2027-01-05',
+  description: 'synthetic cost',
+  category: 'tooling' as const,
+  amountExVat: '10.00',
+  vat: '0.00',
+  clientId: null,
+  reimbursable: false,
+  receiptRef: null,
 }
 
 describe('hoursEntryCreateSchema — per-day bound: > 0 and ≤ 24', () => {
@@ -34,6 +46,29 @@ describe('hoursEntryCreateSchema — per-day bound: > 0 and ≤ 24', () => {
       hoursEntryCreateSchema.parse({ ...VALID_BASE, hours: '7.555' }),
     ).toThrow(/decimal/)
   })
+})
+
+describe('costCreateSchema — the reverse-charge flag (ADR-022)', () => {
+  it('accepts the flag explicitly', () => {
+    expect(
+      costCreateSchema.parse({ ...VALID_COST, reverseCharge: true }),
+    ).toMatchObject({ reverseCharge: true })
+  })
+
+  it('defaults to false when absent — pre-flag callers stay valid (expand-only contract)', () => {
+    expect(costCreateSchema.parse(VALID_COST)).toMatchObject({
+      reverseCharge: false,
+    })
+  })
+
+  it.each(['yes', 1, null])(
+    'rejects a non-boolean flag %j',
+    (reverseCharge) => {
+      expect(() =>
+        costCreateSchema.parse({ ...VALID_COST, reverseCharge }),
+      ).toThrow()
+    },
+  )
 })
 
 describe('invoiceRecordSentSchema / markInvoicePaidSchema — lane B recording', () => {
