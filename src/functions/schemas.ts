@@ -134,6 +134,14 @@ export const markInvoicePaidSchema = z.object({
   paidAt: isoDateSchema,
 })
 
+// ---- vat summary ----
+
+/** ADR-022: the quarterly aangifte prep read — which return to prepare. */
+export const vatSummaryQuerySchema = z.object({
+  year: z.number().int(),
+  quarter: z.number().int().min(1).max(4),
+})
+
 export const clientIdQuerySchema = z.object({
   clientId: z.number().int().optional(),
 })
