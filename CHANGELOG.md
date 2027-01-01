@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Home page (`/`) — the app's spine: this-month card (logged hours per active engagement with the covered-pool state, server warnings rendered verbatim), outstanding invoices (sent + unpaid, amount and days since sent, click to detail), and ready-to-invoice (the draftable periods, one click assembles the draft — same wiring as the invoices screen). Layout reserves the slot for the VAT quarter preview card (stage 2). Hours rollups are display aggregation of returned rows (tracker precedent); every money figure is a contract return shape
 - shadcn-style component foundation (ADR-021): nine ui components copied into `src/components/ui` (button, card, checkbox, dialog, input, label, select, table, textarea) on Radix primitives + Tailwind v4, with the j-dev.online brand tokens in `styles.css` (light #359268, dark #34d399)
 - Clients screen migrated to the foundation — the reference pattern for the remaining screens (contract keys, error envelope, a11y, domain-language labels)
 
