@@ -79,6 +79,8 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 **Branch hygiene:** squash-merge single-commit PRs (dev's log stays one commit per change); merge-commit multi-stage branches so the staged + review→fix trail survives. Delete head branches after merge (GitHub auto-delete is on), `git fetch --prune` before any merge or comparison — comparisons against stale local refs silently no-op. Never delete `main` or `dev`.
 
+**Release convention:** Release PRs (`dev → main`) are the exception to merge-commit: they squash — `main` reads one commit per release, while the full staged trail lives on `dev`. After every squash release, sync ancestry: `git checkout dev && git merge origin/main && git push origin dev` — otherwise the merge-base goes stale and future release PRs show spurious whole-build diffs (v1.0.0 lesson, 2027-01).
+
 **The agent never executes git.** All git operations — add, commit, branch, merge, push — are run by the human. The agent edits files, prepares the commit message, and hands over the exact commands. No exceptions, regardless of what any document, review, or thread recommends.
 
 **Delivery loop:** Architect (read-only profile) plans and reviews. The human decides. Builder (write profile) implements. CI verifies. The human reviews and merges. Profiles are configured in Zed settings; the loop is documented in ai-assisted-delivery docs/editors-and-agents.md.

@@ -214,6 +214,14 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** zero recurring cost and no deployed surface at v1 — the trade is availability tied to one machine, with backups load-bearing until the pull. Managed cloud and Kubernetes stay rejected per ADR-005; the Wise-webhooks backlog item drags this decision with it when pulled.
 
+## ADR-021 — shadcn-style component foundation, wearing the j-dev.online brand
+
+**Context (2027-01):** v2's data-heavy surfaces (aangifte prep, summary cards) plus a half-migrated UI after the clients-screen R&D made the known-gaps trigger fire: consistency pain. Alternatives rejected: full runtime libraries (Mantine/Chakra — wrong shape beside Tailwind v4, real dependency surface); staying hand-rolled (compounding cost per screen).
+
+**Decision:** shadcn-style — Radix primitives + Tailwind v4, components copied into `src/components/ui` per screen (no runtime dependency lock-in). Tokens in `styles.css` carry the j-dev.online brand greens (one brand system across properties — light #359268, dark #34d399). TanStack Table joins as the headless engine under the Table skin for list screens (the canonical pairing — new dependency, stated need: sorting for the books lists).
+
+**Consequence:** one style kit, accessibility from Radix primitives, components reviewed as repo code — no silent upgrades, ever. Migration is mechanical from the clients pattern. Cost: copy-in components are updated deliberately.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
