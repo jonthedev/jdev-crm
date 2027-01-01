@@ -1,7 +1,7 @@
 # JDev CRM — strategy (v1)
 
 **Updated:** 2026-12-18 (rev 3 — final: TypeScript-first v1 with PostgreSQL + Docker from day 1; Go billing/PDF microservice extraction at v1.5. Rev 2's day-1 Go plan reverted after review — see decisions table)
-**Status:** build underway — relaxed timeline (owner decision, 2026-12-24); the essential-cutline ordering still governs
+**Status:** v1.0.0 shipped 2026-12-31
 **Purpose:** run JDev Online's business from one place — clients, engagements, hours, invoices, costs, printable invoices. Second purpose: a real production app proving the B2B/technical story. Third: the hub that makes a multi-client portfolio manageable.
 
 Strategy first, generation second — same doctrine as everything else.
