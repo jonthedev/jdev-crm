@@ -19,6 +19,7 @@ import {
   listDraftablePeriodsFn,
   listInvoicesFn,
 } from '../functions/invoices.ts'
+import { getQuarterVatSummaryFn } from '../functions/vat-aangifte.ts'
 import type { invoiceDraftCreateSchema } from '../functions/schemas.ts'
 
 type DraftInput = z.infer<typeof invoiceDraftCreateSchema>
@@ -357,9 +358,74 @@ function HomePage() {
           </CardContent>
         </Card>
 
-        {/* Slot reserved: VAT quarter preview card (strategy v2, stage 2). */}
+        <VatQuarterCard />
       </div>
     </main>
+  )
+}
+
+function VatQuarterCard() {
+  // One clock read — the working quarter, tracker's currentMonth pattern.
+  const now = new Date()
+  const year = now.getFullYear()
+  const quarter = Math.floor(now.getMonth() / 3) + 1
+  const label = `Q${quarter} ${year}`
+
+  const summaryQuery = useQuery({
+    queryKey: ['vat-summary', year, quarter],
+    queryFn: () => getQuarterVatSummaryFn({ data: { year, quarter } }),
+  })
+
+  const summary =
+    summaryQuery.data && summaryQuery.data.ok ? summaryQuery.data.data : null
+  const warningCount = summary
+    ? summary.warnings.foreignRegimeInvoices.length +
+      summary.warnings.verifyBucketCosts.length +
+      summary.warnings.straddlingInvoices.length
+    : 0
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>VAT quarter — {label}</CardTitle>
+        <CardDescription>
+          Aangifte prep for the working quarter — the app computes the figures,
+          you check and file.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {summaryQuery.isLoading ? (
+          <p>Loading…</p>
+        ) : summaryQuery.data && !summaryQuery.data.ok ? (
+          <p className="text-red-700" role="alert">
+            {summaryQuery.data.error.message}
+          </p>
+        ) : summary ? (
+          <div className="space-y-2 text-sm">
+            <p>
+              Net BTW payable (5e):{' '}
+              <strong>€ {summary.figures.section5e}</strong>
+            </p>
+            {warningCount > 0 ? (
+              <p className="text-amber-700" role="status">
+                {warningCount} item{warningCount === 1 ? '' : 's'} need
+                attention before filing.
+              </p>
+            ) : (
+              <p className="text-neutral-500">No warnings for this quarter.</p>
+            )}
+            <Link
+              to="/vat"
+              search={{ year, quarter }}
+              className="inline-block text-blue-700 underline"
+            >
+              Open the aangifte prep
+              <span className="sr-only"> for {label}</span>
+            </Link>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
   )
 }
 
