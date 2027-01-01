@@ -79,7 +79,11 @@ Personal B2B CRM for JDev Online: clients, engagements, hours, invoices (BTW + t
 
 **Branch hygiene:** squash-merge single-commit PRs (dev's log stays one commit per change); merge-commit multi-stage branches so the staged + review→fix trail survives. Delete head branches after merge (GitHub auto-delete is on), `git fetch --prune` before any merge or comparison — comparisons against stale local refs silently no-op. Never delete `main` or `dev`.
 
-**Release convention:** Release PRs (`dev → main`) are the exception to merge-commit: they squash — `main` reads one commit per release, while the full staged trail lives on `dev`. After every squash release, sync ancestry: `git checkout dev && git merge origin/main && git push origin dev` — otherwise the merge-base goes stale and future release PRs show spurious whole-build diffs (v1.0.0 lesson, 2027-01).
+**Release convention:** Release PRs (`dev → main`) are the exception to merge-commit: they squash — `main` reads one commit per release, while the full staged trail lives on `dev`. After every squash release, sync ancestry: `git checkout dev && git merge origin/main && git push origin dev` — otherwise the merge-base goes stale and future release PRs show spurious whole-build diffs (v1.0.0 lesson, 2027-01). Squash releases orphan their prep branches by ancestry — before deleting one, verify by content (`git diff origin/main <branch> --stat`), not by `--merged` (release/v1.0.0-prep, 2027-01).
+
+**Verify branch claims against the repo:** briefs name branches and bases; the repo decides. Before work starts, `git fetch --prune` and check the actual merge-base — a stale base turns every shared file into an add/add conflict at PR time (2027-01 changelog incident).
+
+**One conflict surface:** PR conflicts resolve locally — `git fetch --prune && git merge origin/dev`, resolve, verify, push. The GitHub web conflict editor is for at most a couple of files; resolving the same merge on two surfaces (web + local) is how half-fixes happen.
 
 **The agent never executes git.** All git operations — add, commit, branch, merge, push — are run by the human. The agent edits files, prepares the commit message, and hands over the exact commands. No exceptions, regardless of what any document, review, or thread recommends.
 
@@ -102,6 +106,8 @@ Agent sessions execute work in stages, never one pass. The brief sets the stage 
 - the exact git commands to run (the human executes all git)
 
 No stage starts without the human's go-ahead. Commit only what the current stage produced — one logical change per commit, small complete reviewable units. If a stage reveals a problem in earlier work, stop and report it; never silently fix and continue. Money-adjacent stages carry a mandatory human review before the next stage starts.
+
+**Editing hygiene (2027-01, the changelog incident):** the disk is the only truth. When terminal and editor file tools disagree about a file, an editor buffer is stale — stop diagnosing git, edit terminal-side, and reload the tab (Revert File) before trusting, editing, or committing through it; any branch switch invalidates open buffers, so re-read changed files from disk before any edit or handoff. Before commit commands are handed over, the exact staged bytes are reviewed (`git diff --cached --stat` plus targeted checks) and pasted into the handoff — a commit is verified against actual staged content, never assumed content.
 
 ## Conduct
 
