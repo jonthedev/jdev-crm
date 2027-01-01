@@ -10,6 +10,7 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { z } from 'zod'
 
+import { splitVatInclusive } from '../domain/vat-aangifte.ts'
 import {
   createCostFn,
   deleteCostFn,
@@ -66,6 +67,7 @@ interface CostForm {
   category: CostCreateInput['category']
   amountExVat: string
   vat: string
+  reverseCharge: boolean
   clientId: number | null
   reimbursable: boolean
   receiptRef: string
@@ -77,6 +79,7 @@ const EMPTY_FORM: CostForm = {
   category: 'tooling',
   amountExVat: '',
   vat: '',
+  reverseCharge: false,
   clientId: null,
   reimbursable: false,
   receiptRef: '',
@@ -89,6 +92,9 @@ const CATEGORIES: CostCreateInput['category'][] = [
   'education',
   'other',
 ]
+
+/** The contract's money shape — the ÷1.21 split input accepts only what the schema would. */
+const MONEY_PATTERN = /^-?\d+(\.\d{1,2})?$/
 
 export const Route = createFileRoute('/costs')({
   component: CostsPage,
@@ -149,6 +155,8 @@ function CostsPage() {
 
   const [form, setForm] = useState<CostForm>({ ...EMPTY_FORM })
   const [editingId, setEditingId] = useState<number | null>(null)
+  // Ephemeral helper input — never part of the payload (ADR-022 cost entry).
+  const [totalIncl, setTotalIncl] = useState('')
 
   const saveMutation = useMutation({
     mutationFn: async (input: CostCreateInput) => {
@@ -204,16 +212,28 @@ function CostsPage() {
   function resetForm(): void {
     setForm({ ...EMPTY_FORM })
     setEditingId(null)
+    setTotalIncl('')
+  }
+
+  /** Runbook rule 1: paste a VAT-inclusive total, get the ex/BTW split (tested ÷1.21, ADR-022). */
+  function applyTotalInclVat(total: string): void {
+    if (!MONEY_PATTERN.test(total)) {
+      return
+    }
+    const { amountExVat, vat } = splitVatInclusive(total)
+    setForm((current) => ({ ...current, amountExVat, vat }))
   }
 
   function startEdit(cost: CostRow): void {
     setEditingId(cost.id)
+    setTotalIncl('')
     setForm({
       date: cost.date,
       description: cost.description,
       category: cost.category,
       amountExVat: cost.amountExVat,
       vat: cost.vat,
+      reverseCharge: cost.reverseCharge,
       clientId: cost.clientId,
       reimbursable: cost.reimbursable,
       receiptRef: cost.receiptRef ?? '',
@@ -223,12 +243,14 @@ function CostsPage() {
   /** A new cost with borrowed values — for recurring subscriptions. */
   function startDuplicate(cost: CostRow): void {
     setEditingId(null)
+    setTotalIncl('')
     setForm({
       date: '',
       description: cost.description,
       category: cost.category,
       amountExVat: cost.amountExVat,
       vat: cost.vat,
+      reverseCharge: cost.reverseCharge,
       clientId: cost.clientId,
       reimbursable: cost.reimbursable,
       receiptRef: cost.receiptRef ?? '',
@@ -243,6 +265,7 @@ function CostsPage() {
       category: form.category,
       amountExVat: form.amountExVat,
       vat: form.vat,
+      reverseCharge: form.reverseCharge,
       clientId: form.clientId,
       reimbursable: form.clientId !== null && form.reimbursable,
       receiptRef: form.receiptRef === '' ? null : form.receiptRef,
@@ -530,6 +553,15 @@ function CostsPage() {
                 />
                 <FieldError field="receiptRef" issues={issues} />
               </div>
+              <div className="space-y-2 sm:col-span-2">
+                <p className="text-sm text-muted-foreground">
+                  Entry rules (the aangifte reads this ledger): a 21% NL invoice
+                  → ex VAT + 21% BTW · a foreign-currency invoice with 21% NL
+                  BTW → paste the exact EUR paid into “Total incl. BTW” and both
+                  fields fill (÷1.21) · a non-EU service without BTW → exact
+                  EUR, BTW 0, tick reverse-charge.
+                </p>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cost-amountExVat">Amount ex VAT</Label>
                 <Input
@@ -570,6 +602,47 @@ function CostsPage() {
                   }
                 />
                 <FieldError field="vat" issues={issues} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cost-reverseCharge">
+                  Reverse-charge{' '}
+                  <span className="font-normal text-muted-foreground">
+                    (non-EU supplier, btw verlegd)
+                  </span>
+                </Label>
+                <div className="pt-1">
+                  <Checkbox
+                    id="cost-reverseCharge"
+                    checked={form.reverseCharge}
+                    onCheckedChange={(checked) =>
+                      setForm((current) => ({
+                        ...current,
+                        reverseCharge: checked === true,
+                      }))
+                    }
+                  />
+                </div>
+                <FieldError field="reverseCharge" issues={issues} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cost-totalIncl">
+                  Total incl. BTW{' '}
+                  <span className="font-normal text-muted-foreground">
+                    (optional — fills both fields, ÷1.21)
+                  </span>
+                </Label>
+                <Input
+                  id="cost-totalIncl"
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={totalIncl}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    setTotalIncl(value)
+                    applyTotalInclVat(value)
+                  }}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cost-client">
