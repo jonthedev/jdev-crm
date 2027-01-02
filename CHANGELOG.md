@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## v1.1.0 (2027-01-01)
+
+### Fixed
+
+- `/vat` quarter navigation: the router JSON-parses search values (`?year=2026` arrives as the number 2026), but `validateSearch` gated on `typeof === 'string'` — every real URL failed its guard, fell back to the working quarter, and the router 307'd the navigation right back to where it started. Search params are now coerced with `Number()` and bound-checked; valid URLs round-trip untouched
+
+### Added
+
+- Aangifte prep view (stage 2a-iii): `/vat?year=YYYY&quarter=N` (tracker's search-param pattern) — warnings first (foreign-regime 3a/3b, the zero-VAT verify bucket, straddling invoices), then section cards per portal section with reported figures, derivation, and expandable source rows, a 5a/5e auto-totals card, and a plain-HTML portal checklist in entry order (copy-per-figure). Home's reserved slot fills: current-quarter card with 5e, warning count, and the link. Cost form gains the reverse-charge checkbox, the runbook entry rules as helper text, and a “Total incl. BTW” input that fills ex VAT + BTW via the tested `splitVatInclusive` (÷1.21)
+- `getQuarterVatSummaryFn({ year, quarter })` — read-only aangifte prep per quarter (ADR-022, stage 2a-ii): returns the six portal figures, source buckets, exact derivation, and the three warning lists; fetches only the quarter's rows (via the domain's `quarterDateRange`) and delegates all math to the reviewed domain. Contract documented in `docs/server-functions.md`: key `['vat-summary', year, quarter]`, invalidated by cost mutations and invoice sent/paid transitions
+- Btw-aangifte domain, stage 2a-i (ADR-022): `src/domain/vat-aangifte.ts` — `quarterVatSummary` computes the portal figures per quarter (1a from sent/paid nl_21 invoices by `issued_at`, 4a from reverse-charge costs with the rules-as-data self-assessment `SELF_ASSESSMENT_RATE_2027 = 21`, 5b exact-sum-then-rounded; 5a/5e from the rounded figures — the portal's own arithmetic), with source buckets, the exact pre-rounding derivation, and three warnings (foreign-regime invoices, the zero-VAT verify bucket, straddling invoices); `splitVatInclusive` is the ÷1.21 cost-entry split. Costs gain the `reverse_charge` flag (migration `0003`, expand-only, no backfill); the contract's `reverseCharge` defaults false so pre-flag callers stay valid. Table-driven tests carry the golden fixture (synthetic numbers, Q4 2026's structure) before any UI
+- Remaining screens migrated to the component kit — costs, engagements, and invoices join the clients pattern (ADR-021): contract keys, error envelope, a11y, and the domain-language hints kept. `@tanstack/react-table` (v8, pinned — v9 is a fresh signals-based rewrite) brings column sorting to the clients, costs, and invoices lists; no pagination by design (pull when lists hurt). The hours tracker keeps its calendar; `dev/rpc` stays raw
+- Home page (`/`) — the app's spine: this-month card (logged hours per active engagement with the covered-pool state, server warnings rendered verbatim), outstanding invoices (sent + unpaid, amount and days since sent, click to detail), and ready-to-invoice (the draftable periods, one click assembles the draft — same wiring as the invoices screen). Layout reserves the slot for the VAT quarter preview card (stage 2). Hours rollups are display aggregation of returned rows (tracker precedent); every money figure is a contract return shape
+- shadcn-style component foundation (ADR-021): nine ui components copied into `src/components/ui` (button, card, checkbox, dialog, input, label, select, table, textarea) on Radix primitives + Tailwind v4, with the j-dev.online brand tokens in `styles.css` (light #359268, dark #34d399)
+- Clients screen migrated to the foundation — the reference pattern for the remaining screens (contract keys, error envelope, a11y, domain-language labels)
+
+### Removed
+
+- the stray `cn` npm dependency — the components import the local `cn` util (`src/lib/utils.ts`, clsx + tailwind-merge)
+
 ## v1.0.0 (2026-12-31)
 
 ### Added
@@ -47,4 +67,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hours input accepts any positive 2-decimal value (step now mirrors the money schema) — whole hours like 40 are no longer nudged to 40.01 by the browser's step validation
 - `pnpm lint` and `pnpm check` pass again: generated build output and third-party agent skills are no longer linted or formatted
 
-[unreleased]: https://github.com/jonthedev/jdev-crm/compare/main...HEAD
+[unreleased]: https://github.com/jonthedev/jdev-crm/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/jonthedev/jdev-crm/compare/v1.0.0...v1.1.0

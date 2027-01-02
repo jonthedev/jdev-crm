@@ -253,6 +253,33 @@ Behavior notes:
 - Error cases: `not_found`, `domain` ("already sent", "nothing to invoice",
   "engagement does not belong to this client"), `conflict` (unique).
 
+## Vat-aangifte prep (`src/functions/vat-aangifte.ts`)
+
+| Function                 | Method | Validator               | Returns                                       | Wraps                                 |
+| ------------------------ | ------ | ----------------------- | --------------------------------------------- | ------------------------------------- |
+| `getQuarterVatSummaryFn` | GET    | `vatSummaryQuerySchema` | figures + source buckets + warnings (ADR-022) | `quarterVatSummary` (domain, ADR-022) |
+
+```ts
+const vatSummaryQuerySchema = z.object({
+  year: z.number().int(),
+  quarter: z.number().int().min(1).max(4),
+})
+```
+
+Read-only prep for the quarterly btw-aangifte: the six portal figures (1a
+base/VAT, 4a base/VAT, 5b entered; 5a/5e the portal's auto-totals from the
+ROUNDED values), each figure's source bucket (`invoices1a`, `costs4a`,
+`costs5b`), the exact pre-rounding derivation, and three warning lists —
+foreign-regime invoices (sections 3a/3b stay manual, per the runbook), the
+zero-VAT verify bucket, straddling invoices. All math lives in
+`src/domain/vat-aangifte.ts` (ADR-022, table-driven tested, money-reviewed);
+this boundary fetches only the quarter's rows via `quarterDateRange` and
+delegates. The filing itself stays human (DigiD → Mijn Belastingdienst).
+
+Error cases: `validation` (schema). A broken-books row (e.g. a sent invoice
+without totals) is refused loudly by the domain and surfaces as `internal`
+with the real reason logged — never a silently shorted filing figure.
+
 ## Query conventions (TanStack Query wiring)
 
 Cache keys — hierarchical, stable, one pattern:
@@ -266,6 +293,7 @@ Cache keys — hierarchical, stable, one pattern:
 ['invoices'] / ['invoices', clientId] → listInvoicesFn
 ['invoices', 'draftable']     → listDraftablePeriodsFn
 ['invoice', id]                   → getInvoiceFn
+['vat-summary', year, quarter]    → getQuarterVatSummaryFn
 ```
 
 Mutation → invalidation map (after a successful mutation, invalidate exactly):
@@ -275,8 +303,14 @@ Mutation → invalidation map (after a successful mutation, invalidate exactly):
 | create/update/delete client                                                             | `['clients']`, `['client', id]`                                     |
 | create/close/delete engagement                                                          | `['engagements', clientId]`, `['invoices']` (totals react to terms) |
 | create/delete hours entry                                                               | `['hours', engagementId, YYYY-MM]`, `['invoices']`                  |
-| create/update/delete cost                                                               | `['costs']`, `['invoices']`                                         |
+| create/update/delete cost                                                               | `['costs']`, `['invoices']`, `['vat-summary']`                      |
 | createInvoiceDraft, recordInvoiceSent, markInvoicePaid, deleteInvoiceDraft, sendInvoice | `['invoices']`, `['invoice', id]`                                   |
+
+Read-only note: the three invoice mutations that change status
+(`recordInvoiceSent`, `markInvoicePaid`, `sendInvoice`) ALSO invalidate
+`['vat-summary']` — a quarter's figures shift when an invoice is recorded
+sent or paid. Draft create/delete never touches it: drafts don't figure in
+the aangifte until recorded sent.
 
 ## Totals
 

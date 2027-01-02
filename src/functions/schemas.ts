@@ -98,6 +98,8 @@ export const costCreateSchema = z.object({
   ]),
   amountExVat: moneySchema,
   vat: moneySchema,
+  /** Non-EU reverse-charge purchase → 4a self-assessment (ADR-022). Defaults false so callers written before the flag stay valid (expand-only contract). */
+  reverseCharge: z.boolean().default(false),
   clientId: z.number().int().nullish(),
   reimbursable: z.boolean(),
   receiptRef: z.string().nullish(),
@@ -130,6 +132,14 @@ export const invoiceRecordSentSchema = z.object({
 export const markInvoicePaidSchema = z.object({
   invoiceId: z.number().int(),
   paidAt: isoDateSchema,
+})
+
+// ---- vat summary ----
+
+/** ADR-022: the quarterly aangifte prep read — which return to prepare. */
+export const vatSummaryQuerySchema = z.object({
+  year: z.number().int(),
+  quarter: z.number().int().min(1).max(4),
 })
 
 export const clientIdQuerySchema = z.object({

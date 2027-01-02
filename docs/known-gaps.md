@@ -7,9 +7,7 @@ that PR's CHANGELOG entry as its tombstone.
 - **Engagement-close UI** — `closeEngagementFn` exists (ADR-017: close, never
   edit — a rate change is a new engagement). Trigger: an engagement actually
   ending.
-- **Component library** — plain Tailwind by design (strategy slippable list).
-  Trigger: consistency pain across screens. Candidate: shadcn/ui-style
-  (Radix primitives + Tailwind, components copied in, no runtime lock-in).
+- **Dark-mode toggle** — brand tokens exist, no switch. Trigger: dark mode wanted.
 - **TanStack Table/Form polish** — strategy slippable list. Trigger: plain
   lists and forms hurting (sorting, pagination, complex field validation).
 

@@ -1,0 +1,1 @@
+ALTER TABLE "costs" ADD COLUMN "reverse_charge" boolean DEFAULT false NOT NULL;

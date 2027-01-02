@@ -214,6 +214,42 @@ The CI gate and the database never change shape as the app grows. The Go service
 
 **Consequence:** zero recurring cost and no deployed surface at v1 — the trade is availability tied to one machine, with backups load-bearing until the pull. Managed cloud and Kubernetes stay rejected per ADR-005; the Wise-webhooks backlog item drags this decision with it when pulled.
 
+## ADR-021 — shadcn-style component foundation, wearing the j-dev.online brand
+
+**Context (2027-01):** v2's data-heavy surfaces (aangifte prep, summary cards) plus a half-migrated UI after the clients-screen R&D made the known-gaps trigger fire: consistency pain. Alternatives rejected: full runtime libraries (Mantine/Chakra — wrong shape beside Tailwind v4, real dependency surface); staying hand-rolled (compounding cost per screen).
+
+**Decision:** shadcn-style — Radix primitives + Tailwind v4, components copied into `src/components/ui` per screen (no runtime dependency lock-in). Tokens in `styles.css` carry the j-dev.online brand greens (one brand system across properties — light #359268, dark #34d399). TanStack Table joins as the headless engine under the Table skin for list screens (the canonical pairing — new dependency, stated need: sorting for the books lists).
+
+**Consequence:** one style kit, accessibility from Radix primitives, components reviewed as repo code — no silent upgrades, ever. Migration is mechanical from the clients pattern. Cost: copy-in components are updated deliberately.
+
+## ADR-022 — Aangifte math: integer cents, per-section whole-euro rounding in portal order
+
+**Context (2027-01):** Q4 2026 was filed by hand from the runbook; the prep
+view must reproduce the portal's arithmetic exactly. The portal accepts
+whole-euro figures per section and auto-computes 5a/5e from the entered
+values.
+
+**Alternatives rejected:** per-entry rounding (drifts — and the filed 5b
+proves component-rounding wrong: round(114.67)+round(14.62) = 130, but 129
+was filed: exact-sum-then-round is the rule); float sums (never — AGENTS.md);
+rounding in the view (untestable, violates totals-in-domain); computing 5a/5e
+from exact values (mismatches the portal's auto-totals).
+
+**Decision:** all sums exact in integer cents (money kernel). Each reported
+figure — 1a base, 1a VAT, 4a base, 4a VAT, 5b — is the whole-euro rounding of
+its own exact computation (HALF_AWAY_FROM_ZERO: 14.6181 → 15). 5a = 1a VAT +
+4a VAT, and 5e = 5a − 5b, computed from the ROUNDED values — the portal's own
+arithmetic. Sources: **1a** = invoices, regime nl_21, status sent/paid,
+`issued_at` in quarter. **4a** = costs flagged reverse-charge, `date` in
+quarter; self-assessment at the rules-as-data rate, computed, never stored.
+**5b** = sum of `costs.vat` in quarter + the 4a self-assessment,
+exact-sum-then-rounded.
+
+**Consequence:** foreign-regime invoices in a quarter surface a warning
+(sections 3a/3b not computed — file per the runbook, never silent); unflagged
+zero-VAT costs surface in the verify-bucket; straddling invoices show their
+timing. All warnings computed domain-side, rendered view-side.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
