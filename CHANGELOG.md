@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## v1.1.0 (2027-01-01)
+
 ### Fixed
 
 - `/vat` quarter navigation: the router JSON-parses search values (`?year=2026` arrives as the number 2026), but `validateSearch` gated on `typeof === 'string'` — every real URL failed its guard, fell back to the working quarter, and the router 307'd the navigation right back to where it started. Search params are now coerced with `Number()` and bound-checked; valid URLs round-trip untouched
@@ -65,4 +67,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hours input accepts any positive 2-decimal value (step now mirrors the money schema) — whole hours like 40 are no longer nudged to 40.01 by the browser's step validation
 - `pnpm lint` and `pnpm check` pass again: generated build output and third-party agent skills are no longer linted or formatted
 
-[unreleased]: https://github.com/jonthedev/jdev-crm/compare/main...HEAD
+[unreleased]: https://github.com/jonthedev/jdev-crm/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/jonthedev/jdev-crm/compare/v1.0.0...v1.1.0
