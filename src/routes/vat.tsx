@@ -116,7 +116,7 @@ function VatPage() {
   const next = shiftQuarter(year, quarter, 1)
 
   return (
-    <main className="mx-auto max-w-5xl p-8">
+    <main className="p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-bold">
           Btw-aangifte prep — Q{quarter} {year}

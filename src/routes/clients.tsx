@@ -163,7 +163,7 @@ function ClientsPage() {
   })
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
+    <main className="p-8">
       <h1 className="text-2xl font-bold tracking-tight">Clients</h1>
 
       {clientsQuery.isLoading ? (

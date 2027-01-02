@@ -148,7 +148,7 @@ function HomePage() {
       : null
 
   return (
-    <main className="mx-auto max-w-5xl p-8">
+    <main className="p-8">
       <h1 className="text-2xl font-bold">JDev CRM</h1>
       <p className="mt-1 text-sm text-neutral-600">
         The books — clients, engagements, hours, invoices, costs.

@@ -174,7 +174,7 @@ function EngagementsIndexPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
+    <main className="p-8">
       <h1 className="text-2xl font-bold tracking-tight">Engagements</h1>
       <p className="mt-2 text-sm text-neutral-600">
         Pick an engagement to log its hours.

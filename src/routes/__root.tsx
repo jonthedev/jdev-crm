@@ -17,6 +17,23 @@ interface MyRouterContext {
   queryClient: QueryClient
 }
 
+/** One nav definition, two renderings: desktop sidebar, mobile top bar. */
+interface NavItem {
+  to: '/' | '/clients' | '/engagements' | '/invoices' | '/costs' | '/vat'
+  label: string
+  /** '/' matches every path fuzzily — only Home anchors on an exact match. */
+  exact?: true
+}
+
+const NAV: NavItem[] = [
+  { to: '/', label: 'Home', exact: true },
+  { to: '/clients', label: 'Clients' },
+  { to: '/engagements', label: 'Hours' },
+  { to: '/invoices', label: 'Invoices' },
+  { to: '/costs', label: 'Costs' },
+  { to: '/vat', label: 'VAT' },
+]
+
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
     meta: [
@@ -52,42 +69,53 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body suppressHydrationWarning>
-        <header className="border-b border-neutral-200">
-          <nav className="mx-auto flex max-w-4xl items-center gap-6 p-4">
-            <Link to="/" className="font-semibold">
+        <div className="flex min-h-screen">
+          <aside className="hidden w-56 shrink-0 flex-col gap-1 border-r border-border p-4 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto">
+            <Link
+              to="/"
+              activeOptions={{ exact: true }}
+              className="px-3 pb-4 pt-1 text-base font-semibold"
+              activeProps={{ className: 'text-primary' }}
+            >
               JDev CRM
             </Link>
-            <Link
-              to="/clients"
-              className="text-neutral-700 hover:text-neutral-950"
-              activeProps={{ className: 'font-semibold text-neutral-950' }}
-            >
-              Clients
-            </Link>
-            <Link
-              to="/engagements"
-              className="text-neutral-700 hover:text-neutral-950"
-              activeProps={{ className: 'font-semibold text-neutral-950' }}
-            >
-              Hours
-            </Link>
-            <Link
-              to="/invoices"
-              className="text-neutral-700 hover:text-neutral-950"
-              activeProps={{ className: 'font-semibold text-neutral-950' }}
-            >
-              Invoices
-            </Link>
-            <Link
-              to="/costs"
-              className="text-neutral-700 hover:text-neutral-950"
-              activeProps={{ className: 'font-semibold text-neutral-950' }}
-            >
-              Costs
-            </Link>
-          </nav>
-        </header>
-        {children}
+            {NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeOptions={item.exact ? { exact: true } : undefined}
+                className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                activeProps={{
+                  className: 'bg-accent font-medium text-accent-foreground',
+                }}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </aside>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="border-b border-border p-4 md:hidden">
+              <nav className="flex flex-wrap items-center gap-4">
+                <Link to="/" className="font-semibold">
+                  JDev CRM
+                </Link>
+                {NAV.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="text-muted-foreground hover:text-foreground"
+                    activeProps={{
+                      className: 'font-semibold text-foreground',
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            </header>
+            {children}
+          </div>
+        </div>
         <TanStackDevtools
           config={{
             position: 'bottom-right',

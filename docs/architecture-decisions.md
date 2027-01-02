@@ -250,6 +250,16 @@ exact-sum-then-rounded.
 zero-VAT costs surface in the verify-bucket; straddling invoices show their
 timing. All warnings computed domain-side, rendered view-side.
 
+## ADR-023 — Desktop sidebar shell, full-width content
+
+**Context (2027-01):** every screen centered itself (`max-w-4xl`/`max-w-5xl`, `mx-auto`) inside a centered top nav. On a desktop-first internal tool (owner decision: mostly used on a computer, not a phone) that surrendered half the screen, and the money tables — clients, costs, invoices — paid for it. The shape the owner wanted was concrete: the Z.ai usage dashboard — fixed navigation, content that uses the width.
+
+**Alternatives rejected:** keeping the centered column (tables truncate; dashboard cards idle at half width); a full-width top bar with the old stacked layout (nav is stable chrome, not content, and horizontal links stop scaling as sections grow); a layout/runtime dependency (the shadcn-style foundation is copy-in per ADR-021 — layout is two divs and CSS, not a package); a collapsible-drawer sidebar with state (a desktop-first tool does not need drawer machinery to be usable on a phone).
+
+**Decision:** a fixed-width left sidebar (`w-56`, full height, sticky, brand accent on the active item) rendered once in the root shell, with one `NAV` array rendered twice — sidebar on `md+`, a full-width top bar below it (no JS, no state). Every route drops its centered max-width and fills the remaining width. VAT joins the navigation — it was previously reachable only through the home card.
+
+**Consequence:** data tables and dashboards use the screen; adding a section is a one-line `NAV` entry. Costs: prose-heavy pages would get long line lengths (none exist today — if one appears, it caps itself locally); the mobile fallback is a top bar, not a drawer, by deliberate trade-off.
+
 ## v1.5 shortlist (not yet decided — each gets an ADR before it lands)
 
 - Money math: `shopspring/decimal` (exact decimal, mirrors the NUMERIC discipline)
