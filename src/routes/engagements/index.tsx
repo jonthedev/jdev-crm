@@ -5,6 +5,7 @@ import type { z } from 'zod'
 
 import { listClientsFn } from '../../functions/clients.ts'
 import {
+  closeEngagementFn,
   createEngagementFn,
   listAllEngagementsFn,
 } from '../../functions/engagements.ts'
@@ -102,9 +103,23 @@ function formatDate(date: string): string {
 function termsSummary(engagement: EngagementRow): string {
   const covered =
     engagement.retainerAmount === null
-      ? 'pay-as-you-go'
+      ? 'pay as you go'
       : `retainer ${engagement.currency} ${engagement.retainerAmount} / ${engagement.coveredHoursMo ?? '—'} h covered`
-  return `${covered} · overflow ${engagement.currency} ${engagement.overflowRate}/h · ${engagement.active ? 'active' : 'closed'}`
+  return `${covered}, overflow ${engagement.currency} ${engagement.overflowRate}/h`
+}
+
+/** Badge state for the status column — dates live in the Term column. */
+function statusOf(engagement: EngagementRow): {
+  label: string
+  className: string
+} {
+  if (!engagement.active) {
+    return {
+      label: 'Inactive',
+      className: 'text-muted-foreground border-neutral-300',
+    }
+  }
+  return { label: 'Active', className: 'text-emerald-700 border-emerald-300' }
 }
 
 function EngagementsIndexPage() {
@@ -136,6 +151,21 @@ function EngagementsIndexPage() {
     },
   })
 
+  // Deactivate / reactivate — reversible; ended engagements keep their history.
+  const statusMutation = useMutation({
+    mutationFn: (input: { id: number; active: boolean }) =>
+      closeEngagementFn({ data: { id: input.id, active: input.active } }),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        return
+      }
+      queryClient.invalidateQueries({ queryKey: ['engagements', 'all'] })
+      queryClient.invalidateQueries({
+        queryKey: ['engagements', result.data.clientId],
+      })
+    },
+  })
+
   const engagements: EngagementRow[] =
     engagementsQuery.data && engagementsQuery.data.ok
       ? engagementsQuery.data.data
@@ -151,6 +181,10 @@ function EngagementsIndexPage() {
   const createError =
     createMutation.data && !createMutation.data.ok
       ? createMutation.data.error
+      : null
+  const statusError =
+    statusMutation.data && !statusMutation.data.ok
+      ? statusMutation.data.error
       : null
   const issues = new Map(
     (createError?.issues ?? []).map((issue) => [issue.path, issue.message]),
@@ -180,6 +214,12 @@ function EngagementsIndexPage() {
         Pick an engagement to log its hours.
       </p>
 
+      {statusError !== null && (
+        <p className="mt-4 text-sm text-destructive" role="alert">
+          {statusError.message}
+        </p>
+      )}
+
       {engagementsQuery.isLoading || clientsQuery.isLoading ? (
         <p className="mt-4 text-muted-foreground">Loading…</p>
       ) : engagementsQuery.data && !engagementsQuery.data.ok ? (
@@ -199,42 +239,79 @@ function EngagementsIndexPage() {
                 <TableHead>Client</TableHead>
                 <TableHead>Term</TableHead>
                 <TableHead>Terms</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="text-right" />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {engagements.map((engagement) => (
-                <TableRow key={engagement.id} className="align-top">
-                  <TableCell className="font-medium">
-                    {clientName(engagement.clientId)}
-                  </TableCell>
-                  <TableCell>
-                    {formatDate(engagement.startedAt)} →{' '}
-                    {engagement.endedAt === null
-                      ? 'open'
-                      : formatDate(engagement.endedAt)}
-                  </TableCell>
-                  <TableCell>{termsSummary(engagement)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button asChild variant="outline" size="sm">
-                      <Link
-                        to="/engagements/$id"
-                        params={{ id: String(engagement.id) }}
-                        search={{ month: currentMonth() }}
+              {engagements.map((engagement) => {
+                const status = statusOf(engagement)
+                return (
+                  <TableRow
+                    key={engagement.id}
+                    className={`align-top ${engagement.active ? '' : 'opacity-60'}`}
+                  >
+                    <TableCell className="font-medium">
+                      {clientName(engagement.clientId)}
+                    </TableCell>
+                    <TableCell>
+                      {formatDate(engagement.startedAt)} →{' '}
+                      {engagement.endedAt === null
+                        ? 'open'
+                        : formatDate(engagement.endedAt)}
+                    </TableCell>
+                    <TableCell>{termsSummary(engagement)}</TableCell>
+                    <TableCell>
+                      <span
+                        className={`inline-block rounded-md border px-2 py-0.5 text-xs ${status.className}`}
                       >
-                        Hours
-                        <span className="sr-only">
-                          {' '}
-                          — {clientName(engagement.clientId)} #{engagement.id}
-                        </span>
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        {status.label}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button asChild variant="outline" size="sm">
+                          <Link
+                            to="/engagements/$id"
+                            params={{ id: String(engagement.id) }}
+                            search={{ month: currentMonth() }}
+                          >
+                            Hours
+                            <span className="sr-only">
+                              {' '}
+                              — {clientName(engagement.clientId)} #
+                              {engagement.id}
+                            </span>
+                          </Link>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={statusMutation.isPending}
+                          onClick={() =>
+                            statusMutation.mutate({
+                              id: engagement.id,
+                              active: !engagement.active,
+                            })
+                          }
+                        >
+                          {engagement.active ? 'Deactivate' : 'Reactivate'}
+                          <span className="sr-only">
+                            {' '}
+                            {engagement.active
+                              ? 'deactivate'
+                              : 'reactivate'}{' '}
+                            {clientName(engagement.clientId)} #{engagement.id}
+                          </span>
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
               {engagements.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground">
+                  <TableCell colSpan={5} className="text-muted-foreground">
                     No engagements yet — add one for a client below.
                   </TableCell>
                 </TableRow>
@@ -249,8 +326,8 @@ function EngagementsIndexPage() {
           <CardHeader>
             <CardTitle>New engagement</CardTitle>
             <CardDescription>
-              Terms are immutable (ADR-017) — a later rate change is a new
-              engagement, not an edit.
+              Terms are immutable — a later rate change is a new engagement, not
+              an edit.
             </CardDescription>
           </CardHeader>
           <CardContent>
