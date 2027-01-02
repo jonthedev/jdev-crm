@@ -203,8 +203,8 @@ function InvoicesIndexPage() {
     <main className="p-8">
       <h1 className="text-2xl font-bold tracking-tight">Invoices</h1>
       <p className="mt-2 text-sm text-neutral-600">
-        Calculated here, delivered via Wise (ADR-019) — the draft tells you
-        exactly what to enter.
+        Calculated here, delivered via Wise. The draft tells you exactly what to
+        enter.
       </p>
 
       {invoicesQuery.isLoading ? (

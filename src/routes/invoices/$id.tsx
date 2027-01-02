@@ -205,7 +205,7 @@ function InvoiceDetailPage() {
         Invoice{' '}
         {invoice === null
           ? `#${invoiceId}`
-          : (invoice.invoiceNumber ?? '— draft')}
+          : (invoice.invoiceNumber ?? 'draft')}
       </h1>
 
       {invoiceQuery.isLoading ? (

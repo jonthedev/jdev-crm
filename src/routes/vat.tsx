@@ -204,7 +204,7 @@ function VatWarnings({ summary }: { summary: VatSummary }) {
       {foreignRegimeInvoices.length > 0 && (
         <div className="rounded-md border border-amber-300 p-4">
           <p className="font-medium text-amber-700">
-            Foreign-regime invoices — sections 3a/3b are NOT computed
+            Foreign-regime invoices: sections 3a/3b are not computed
           </p>
           <p className="mt-1 text-sm text-amber-700">
             These invoices do not figure in 1a. File their sections by hand per
@@ -225,7 +225,7 @@ function VatWarnings({ summary }: { summary: VatSummary }) {
       {verifyBucketCosts.length > 0 && (
         <div className="rounded-md border border-amber-300 p-4">
           <p className="font-medium text-amber-700">
-            Verify these — zero BTW, not flagged reverse-charge
+            Verify these: zero BTW, not flagged reverse-charge
           </p>
           <p className="mt-1 text-sm text-amber-700">
             A forgotten flag can silently short the 4a filing. Confirm each:
@@ -246,7 +246,7 @@ function VatWarnings({ summary }: { summary: VatSummary }) {
           <p className="font-medium text-amber-700">Straddling invoices</p>
           <p className="mt-1 text-sm text-amber-700">
             Issued this quarter, work month in another — the factuurdatum
-            governs (ADR-022), so they figure HERE.
+            governs, so they figure in this return.
           </p>
           <ul className="mt-2 list-disc pl-5 text-sm">
             {straddlingInvoices.map((invoice) => (
@@ -294,7 +294,7 @@ function SectionOneA({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>1a — Supplies/services at the high rate</CardTitle>
+        <CardTitle>1a: Supplies/services at the high rate</CardTitle>
         <CardDescription>
           Sent/paid NL invoices by factuurdatum — credits net in.
         </CardDescription>
@@ -380,7 +380,7 @@ function SectionFourA({ summary }: { summary: VatSummary }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>4a — Services from countries outside the EU</CardTitle>
+        <CardTitle>4a: Services from countries outside the EU</CardTitle>
         <CardDescription>
           Reverse-charge costs (btw verlegd) — the self-assessment is computed,
           never stored.
@@ -442,10 +442,10 @@ function SectionFiveB({ summary }: { summary: VatSummary }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>5b — Input tax (voorbelasting)</CardTitle>
+        <CardTitle>5b: Input tax (voorbelasting)</CardTitle>
         <CardDescription>
-          BTW paid on the quarter's costs, plus the 4a self-assessment —
-          exact-sum-then-rounded (ADR-022).
+          BTW paid on the quarter's costs, plus the 4a self-assessment,
+          exact-sum-then-rounded.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -501,20 +501,20 @@ function TotalsCard({ summary }: { summary: VatSummary }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>5a / 5e — the portal's auto-totals</CardTitle>
+        <CardTitle>The portal's auto-totals (5a and 5e)</CardTitle>
         <CardDescription>
           Computed from the ROUNDED entered figures — the portal's own
-          arithmetic (ADR-022).
+          arithmetic.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between">
-            <dt>5a — BTW due (1a BTW + 4a BTW)</dt>
+            <dt>5a BTW due (1a BTW + 4a BTW)</dt>
             <dd className="font-mono">{portalFigure(figures.section5a)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>5e — total payable (5a − 5b)</dt>
+            <dt>5e total payable (5a − 5b)</dt>
             <dd className="font-mono font-bold">
               € {portalFigure(figures.section5e)}
             </dd>
@@ -535,7 +535,7 @@ function PortalChecklist({ summary }: { summary: VatSummary }) {
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle>Portal checklist — entry order</CardTitle>
+        <CardTitle>Portal checklist (portal entry order)</CardTitle>
         <CardDescription>
           Mijn Belastingdienst Zakelijk → Btw → Btw-aangifte → the quarter. Copy
           each figure as shown; “auto” fields are the portal's own arithmetic —
@@ -545,49 +545,49 @@ function PortalChecklist({ summary }: { summary: VatSummary }) {
       <CardContent>
         <ol className="space-y-2 text-sm">
           <li>
-            1a high rate — revenue{' '}
+            1a high rate: revenue{' '}
             <span className="font-mono">
               {portalFigure(figures.section1aBase)}
-            </span>{' '}
-            · BTW{' '}
+            </span>
+            , BTW{' '}
             <span className="font-mono">
               {portalFigure(figures.section1aVat)}
             </span>
           </li>
-          <li>1b through 2a — leave blank</li>
+          <li>1b through 2a: leave blank</li>
           <li>
-            3a–3c — leave blank
+            3a–3c: leave blank
             {hasForeign && (
               <span className="text-amber-700">
                 {' '}
-                — EXCEPT the foreign-regime work in the warning above: file it
+                — except the foreign-regime work in the warning above: file it
                 per the runbook
               </span>
             )}
           </li>
           <li>
-            4a services from outside the EU — revenue{' '}
+            4a services from outside the EU: revenue{' '}
             <span className="font-mono">
               {portalFigure(figures.section4aBase)}
-            </span>{' '}
-            · BTW{' '}
+            </span>
+            , BTW{' '}
             <span className="font-mono">
               {portalFigure(figures.section4aVat)}
             </span>
           </li>
-          <li>4b — leave blank</li>
+          <li>4b: leave blank</li>
           <li>
-            5a BTW due — auto:{' '}
+            5a BTW due (auto):{' '}
             <span className="font-mono">{portalFigure(figures.section5a)}</span>
           </li>
           <li>
-            5b input tax —{' '}
+            5b input tax:{' '}
             <span className="font-mono">{portalFigure(figures.section5b)}</span>
           </li>
-          <li>5c subtotal — auto-calculated by the portal</li>
-          <li>5d KOR reduction — leave blank</li>
+          <li>5c subtotal (auto-calculated)</li>
+          <li>5d KOR reduction: leave blank</li>
           <li>
-            5e total payable — auto:{' '}
+            5e total payable (auto):{' '}
             <span className="font-mono">{portalFigure(figures.section5e)}</span>{' '}
             then submit and pay per the runbook
           </li>

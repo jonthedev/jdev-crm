@@ -264,7 +264,7 @@ function HoursTrackerPage() {
   return (
     <main className="p-8">
       <h1 className="text-2xl font-bold">
-        Hours —{' '}
+        Hours:{' '}
         {engagement === undefined
           ? `Engagement #${engagementId}`
           : clientName(engagement.clientId)}

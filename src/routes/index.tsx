@@ -82,7 +82,11 @@ function daysSince(date: string | null): number | null {
 function HomePage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { key, label } = currentMonth()
+  const { year, month, key, label } = currentMonth()
+  // The working month's bounds — string-compared against engagement terms
+  // (ISO dates compare lexicographically; hours.ts precedent).
+  const monthStart = `${key}-01`
+  const monthEnd = `${key}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`
 
   const clientsQuery = useQuery({
     queryKey: ['clients'],
@@ -130,8 +134,13 @@ function HomePage() {
       ? draftableQuery.data.data
       : []
 
+  // Only engagements whose term covers the working month belong on this card —
+  // ended engagements would otherwise sit here forever at 0.00 h.
   const activeEngagements = engagements.filter(
-    (engagement) => engagement.active,
+    (engagement) =>
+      engagement.active &&
+      engagement.startedAt <= monthEnd &&
+      (engagement.endedAt === null || engagement.endedAt >= monthStart),
   )
   const clientNameOf = (clientId: number): string =>
     clients.find((client) => client.id === clientId)?.name ??
@@ -157,9 +166,10 @@ function HomePage() {
       <div className="mt-6 grid items-start gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>This month — {label}</CardTitle>
+            <CardTitle>This month</CardTitle>
             <CardDescription>
-              Logged hours per active engagement, with the covered-pool state.
+              Logged hours in {label}, for engagements whose term covers the
+              month.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -171,11 +181,23 @@ function HomePage() {
               </p>
             ) : activeEngagements.length === 0 ? (
               <p className="text-neutral-500">
-                No active engagements —{' '}
-                <Link to="/engagements" className="text-blue-700 underline">
-                  manage engagements
-                </Link>
-                .
+                {engagements.some((engagement) => engagement.active) ? (
+                  <>
+                    No engagement covers {label} yet — add one on the{' '}
+                    <Link to="/engagements" className="text-blue-700 underline">
+                      Engagements
+                    </Link>{' '}
+                    page to start logging.
+                  </>
+                ) : (
+                  <>
+                    No active engagements —{' '}
+                    <Link to="/engagements" className="text-blue-700 underline">
+                      manage engagements
+                    </Link>
+                    .
+                  </>
+                )}
               </p>
             ) : (
               activeEngagements.map((engagement) => (
@@ -293,7 +315,9 @@ function HomePage() {
                 const actionable = draftable
                   .map((period) => ({
                     period,
-                    months: period.months.filter((month) => !month.drafted),
+                    months: period.months.filter(
+                      (draftableMonth) => !draftableMonth.drafted,
+                    ),
                   }))
                   .filter((entry) => entry.months.length > 0)
                 if (actionable.length === 0) {
@@ -387,10 +411,10 @@ function VatQuarterCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>VAT quarter — {label}</CardTitle>
+        <CardTitle>VAT quarter</CardTitle>
         <CardDescription>
-          Aangifte prep for the working quarter — the app computes the figures,
-          you check and file.
+          {label} aangifte prep — the app computes the figures, you check and
+          file.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -404,7 +428,9 @@ function VatQuarterCard() {
           <div className="space-y-2 text-sm">
             <p>
               Net BTW payable (5e):{' '}
-              <strong>€ {summary.figures.section5e}</strong>
+              <strong>
+                € {summary.figures.section5e.replace(/\.00$/, '')}
+              </strong>
             </p>
             {warningCount > 0 ? (
               <p className="text-amber-700" role="status">
@@ -439,12 +465,18 @@ function ThisMonthEngagement({
   monthKey: string
 }) {
   // `monthKey` is `YYYY-MM` — split for the contract's numeric year/month.
-  const year = Number(monthKey.slice(0, 4))
-  const month = Number(monthKey.slice(5, 7))
+  const entryYear = Number(monthKey.slice(0, 4))
+  const entryMonth = Number(monthKey.slice(5, 7))
   const hoursQuery = useQuery({
     queryKey: ['hours', engagement.id, monthKey],
     queryFn: () =>
-      listHoursFn({ data: { engagementId: engagement.id, year, month } }),
+      listHoursFn({
+        data: {
+          engagementId: engagement.id,
+          year: entryYear,
+          month: entryMonth,
+        },
+      }),
   })
 
   const entries =
@@ -471,14 +503,13 @@ function ThisMonthEngagement({
 
   return (
     <div className="border-b border-neutral-200 pb-4 last:border-b-0 last:pb-0">
-      <p className="font-medium">
-        {clientName}{' '}
-        <span className="font-normal text-neutral-500">
-          #{engagement.id}
-          {engagement.coveredHoursMo !== null
-            ? ` · pool ${engagement.coveredHoursMo} h/mo`
-            : ' · pay-as-you-go'}
-        </span>
+      <p className="font-medium" title={`Engagement #${engagement.id}`}>
+        {clientName}
+      </p>
+      <p className="mt-0.5 text-sm text-neutral-500">
+        {engagement.coveredHoursMo !== null
+          ? `${engagement.coveredHoursMo} h per month covered`
+          : 'Pay as you go'}
       </p>
       {hoursQuery.isLoading ? (
         <p className="mt-1 text-sm text-neutral-500">Loading…</p>
@@ -486,9 +517,13 @@ function ThisMonthEngagement({
         <p className="mt-1 text-sm text-red-700" role="alert">
           {hoursQuery.data.error.message}
         </p>
+      ) : entries.length === 0 ? (
+        <p className="mt-1 text-sm text-neutral-500">
+          No hours logged yet this month.
+        </p>
       ) : (
         <p className="mt-1 text-sm">
-          <strong>{(billableCents / 100).toFixed(2)}</strong> h billable ·{' '}
+          <strong>{(billableCents / 100).toFixed(2)}</strong> h billable,{' '}
           {(giftCents / 100).toFixed(2)} h gift
         </p>
       )}
