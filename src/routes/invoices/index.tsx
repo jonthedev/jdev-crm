@@ -200,7 +200,7 @@ function InvoicesIndexPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
+    <main className="p-8">
       <h1 className="text-2xl font-bold tracking-tight">Invoices</h1>
       <p className="mt-2 text-sm text-neutral-600">
         Calculated here, delivered via Wise (ADR-019) — the draft tells you

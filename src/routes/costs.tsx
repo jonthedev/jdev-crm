@@ -311,7 +311,7 @@ function CostsPage() {
   })
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
+    <main className="p-8">
       <h1 className="text-2xl font-bold tracking-tight">Costs</h1>
       <p className="mt-2 text-sm text-neutral-600">
         The expense ledger — feeds the quarterly BTW filing; reimbursable costs

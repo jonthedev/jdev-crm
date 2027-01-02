@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Desktop sidebar shell (ADR-023): fixed left sidebar — brand + nav (Home, Clients, Hours, Invoices, Costs, VAT) with the brand accent on the active item — rendered once in the root shell; every route drops its centered max-width and fills the width (the money tables finally use the screen); below `md` the sidebar hides and a full-width top bar renders the same nav (one `NAV` array, two renderings, no JS). VAT joins the navigation — previously reachable only through the home card
+
 ## v1.1.0 (2027-01-01)
 
 ### Fixed

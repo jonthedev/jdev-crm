@@ -184,7 +184,7 @@ function InvoiceDetailPage() {
 
   if (!validId) {
     return (
-      <main className="mx-auto max-w-4xl p-8">
+      <main className="p-8">
         <h1 className="text-2xl font-bold">Invoice</h1>
         <p className="mt-4 text-red-700" role="alert">
           Invalid invoice id: {id}
@@ -200,7 +200,7 @@ function InvoiceDetailPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
+    <main className="p-8">
       <h1 className="text-2xl font-bold">
         Invoice{' '}
         {invoice === null

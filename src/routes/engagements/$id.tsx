@@ -246,7 +246,7 @@ function HoursTrackerPage() {
 
   if (!validId) {
     return (
-      <main className="mx-auto max-w-4xl p-8">
+      <main className="p-8">
         <h1 className="text-2xl font-bold">Hours</h1>
         <p className="mt-4 text-red-700" role="alert">
           Invalid engagement id: {id}
@@ -262,7 +262,7 @@ function HoursTrackerPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
+    <main className="p-8">
       <h1 className="text-2xl font-bold">
         Hours —{' '}
         {engagement === undefined
